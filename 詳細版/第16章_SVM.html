@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第16章 線性支持向量機 SVM</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
+--blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
+--blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
+:root[data-theme=dark]{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+--blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
+h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
+h3{font-size:18px;margin:28px 0 8px}
+h4{font-size:16px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:24px}
+a{color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 12px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
+nav a{text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
+.b3{background:var(--red);color:#fff}
+.b2{background:var(--orange);color:#fff}
+.b1{background:var(--line);color:var(--ink)}
+.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
+.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
+.box>b:first-child{display:block;margin-bottom:2px}
+.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
+.memo{background:var(--green-bg);border-color:var(--green)}
+.tip{background:var(--blue-bg);border-color:var(--blue)}
+.warn{background:var(--red-bg);border-color:var(--red)}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-bg)}
+td.n,th.n{text-align:center;white-space:nowrap}
+tr.hl td{background:var(--yellow-bg);font-weight:700}
+.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
+code,pre{font-family:Consolas,"Courier New",monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
+/* SVG */
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.t{fill:var(--ink);font-size:14px}
+.ts{fill:var(--muted);font-size:12px}
+.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
+.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
+.bx.green{fill:var(--green-bg);stroke:var(--green)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.ln.thick{stroke-width:2.5}
+.ln.dash,.curve.dash{stroke-dasharray:7 5}
+.ln.dot{stroke-dasharray:2 4}
+.ln.blue-s{stroke:var(--blue)}
+.ln.orange-s{stroke:var(--orange)}
+.wire{stroke:var(--line);stroke-width:1.2}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1}
+.curve{fill:none;stroke-width:2.2}
+.curve.blue-s{stroke:var(--blue)}
+.curve.orange-s{stroke:var(--orange)}
+.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
+.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
+.street{fill:var(--yellow-bg)}
+.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
+nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+#themeBtn{position:fixed;right:14px;bottom:14px;z-index:9;font:inherit;font-size:14px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+@media print{#themeBtn{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<main>
+<h1 id="top">第 16 章｜線性支持向量機 SVM <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 16 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html" class=cur>第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#pla">能比較 PLA 與最大邊界挑分類線的差異</a></li><li><a href="#svm-concept">能說明離資料越遠的超平面為何越能抗雜訊</a></li><li><a href="#dist">了解 Margin 是所有資料點到超平面的最短距離</a></li><li><a href="#dist">能說明距離公式為何把偏置項獨立出來</a></li><li><a href="#scale">了解透過權重縮放化為最小化 ½wᵀw</a></li><li><a href="#meaning">了解 Support Vector 在邊界上並決定超平面</a></li><li><a href="#svm-concept">能說明為何不用梯度下降而改用二次規劃</a></li><li><a href="#qp">能把資料寫成 QP 的 Q、p、A、c</a></li><li><a href="#svm-concept">了解 Hard-Margin 不允許任何點違反邊界</a></li><li><a href="#meaning">能說明大邊界如何減少二分法數量並提升泛化</a></li><li><a href="#funtime">能求兩點資料的最大邊界超平面（中垂線）</a></li></ol></div>
+<h2 id="svm">SVM 支援向量機 <span class="badge b3">必考</span><span class="badge yr">24・16分</span></h2>
+
+<div class="box analogy"><b>生活比喻：兩村之間蓋最寬的馬路</b>
+兩個村子中間要劃一條分界。路蓋得<b>越寬越好</b>，就算房子位置量得有點誤差，也不會跑到對面。貼著路邊的那幾戶決定了路能多寬，它們就是 <b>support vectors</b>；遠處的房子拆掉，路完全不受影響。</div>
+
+<div class="fig" style="--fw:460px"><svg viewBox="0 0 440 340" role="img" aria-label="SVM 最大邊界示意圖，三個支撐向量落在邊界虛線上"><polygon points="50.0,240.0 330.0,30.0 410.0,30.0 410.0,90.0 130.0,300.0 50.0,300.0" class="street"/><line x1="90.0" y1="30.0" x2="90.0" y2="300.0" class="grid"/><text x="90.0" y="318.0" class="ts" text-anchor="middle">0</text><line x1="170.0" y1="30.0" x2="170.0" y2="300.0" class="grid"/><text x="170.0" y="318.0" class="ts" text-anchor="middle">1</text><line x1="250.0" y1="30.0" x2="250.0" y2="300.0" class="grid"/><text x="250.0" y="318.0" class="ts" text-anchor="middle">2</text><line x1="330.0" y1="30.0" x2="330.0" y2="300.0" class="grid"/><text x="330.0" y="318.0" class="ts" text-anchor="middle">3</text><line x1="410.0" y1="30.0" x2="410.0" y2="300.0" class="grid"/><text x="410.0" y="318.0" class="ts" text-anchor="middle">4</text><line x1="50.0" y1="270.0" x2="410.0" y2="270.0" class="grid"/><text x="38.0" y="274.0" class="ts" text-anchor="middle">-1</text><line x1="50.0" y1="210.0" x2="410.0" y2="210.0" class="grid"/><text x="38.0" y="214.0" class="ts" text-anchor="middle">0</text><line x1="50.0" y1="150.0" x2="410.0" y2="150.0" class="grid"/><text x="38.0" y="154.0" class="ts" text-anchor="middle">1</text><line x1="50.0" y1="90.0" x2="410.0" y2="90.0" class="grid"/><text x="38.0" y="94.0" class="ts" text-anchor="middle">2</text><line x1="50.0" y1="30.0" x2="410.0" y2="30.0" class="grid"/><text x="38.0" y="34.0" class="ts" text-anchor="middle">3</text><line x1="50.0" y1="300.0" x2="410.0" y2="30.0" class="ln thick"/><line x1="50.0" y1="240.0" x2="330.0" y2="30.0" class="ln dash"/><line x1="130.0" y1="300.0" x2="410.0" y2="90.0" class="ln dash"/><circle cx="90.0" cy="210" r="15" class="ring"/><rect x="82.0" y="202" width="16" height="16" class="f-orange"/><text x="94.0" y="190.0" class="ts" text-anchor="middle">(0,0) -1</text><circle cx="250.0" cy="90" r="15" class="ring"/><rect x="242.0" y="82" width="16" height="16" class="f-orange"/><text x="254.0" y="70.0" class="ts" text-anchor="middle">(2,2) -1</text><circle cx="250.0" cy="210" r="15" class="ring"/><circle cx="250.0" cy="210" r="8" class="f-blue"/><text x="254.0" y="190.0" class="ts" text-anchor="middle">(2,0) +1</text><circle cx="330.0" cy="210" r="8" class="f-blue"/><text x="334.0" y="190.0" class="ts" text-anchor="middle">(3,0) +1</text><text x="138.0" y="66.0" class="t" text-anchor="middle">−1 這一側</text><text x="346.0" y="264.0" class="t" text-anchor="middle">+1 這一側</text><text x="418.0" y="24.0" class="ts" text-anchor="end">x₁−x₂−1=0</text><text x="230.0" y="336.0" class="ts" text-anchor="middle">橫軸 x₁　縱軸 x₂｜圈起來的是 support vector</text></svg></div>
+
+<div class="box memo" id="svm-concept"><b>觀念題背這段</b>
+<ul>
+<li><b>Margin</b>＝分界線到最近資料點的距離＝1 / ‖w‖。SVM 要找 margin 最大的超平面。</li>
+<li><b>數學式：</b>最小化 ½wᵀw，限制每個點 y<sub>n</sub>(wᵀx<sub>n</sub> + b) ≥ 1。</li>
+<li><b>Support vector：</b>剛好落在邊界上（等於 1）的點；移除其他點，答案不變。</li>
+<li><b>大邊界的好處：</b>能容忍雜訊、較不易過擬合；能切出的分法變少（VC 維較低），泛化較好。</li>
+<li><b>為何用 QP 不用梯度下降：</b>有不等式限制，梯度下降難處理；而目標是二次凸函數＋線性限制，正好是二次規劃。</li>
+</ul></div>
+
+<h3 id="qp">考題套路：寫出 Q、p、A、c（照抄模板就拿分）</h3>
+<div class="formula">QP 標準型：min ½ uᵀQu + pᵀu　　限制 Au ≥ c　　其中 u = [ b, w<sub>1</sub>, w<sub>2</sub> ]ᵀ</div>
+<div class="box memo"><b>模板（二維資料）</b>
+<ul>
+<li><b>Q</b> = 對角線 0, 1, 1（左上角是 0，因為 b 不算進 ½wᵀw），其他全 0</li>
+<li><b>p</b> = [0, 0, 0]ᵀ</li>
+<li><b>A</b> 的第 n 列 = y<sub>n</sub> × [ 1, x<sub>n1</sub>, x<sub>n2</sub> ]</li>
+<li><b>c</b> = 全部是 1（有幾筆資料就幾個 1）</li>
+</ul></div>
+
+<h4>2024 原題：(0,0) 為 −1、(2,2) 為 −1、(2,0) 為 +1、(3,0) 為 +1</h4>
+<div class="tablewrap"><table>
+<tr><th class="n">點</th><th class="n">y</th><th class="n">[1, x₁, x₂]</th><th class="n">乘上 y → A 的一列</th></tr>
+<tr><td class="n">(0,0)</td><td class="n">−1</td><td class="n">[1, 0, 0]</td><td class="n">[−1, 0, 0]</td></tr>
+<tr><td class="n">(2,2)</td><td class="n">−1</td><td class="n">[1, 2, 2]</td><td class="n">[−1, −2, −2]</td></tr>
+<tr><td class="n">(2,0)</td><td class="n">+1</td><td class="n">[1, 2, 0]</td><td class="n">[1, 2, 0]</td></tr>
+<tr><td class="n">(3,0)</td><td class="n">+1</td><td class="n">[1, 3, 0]</td><td class="n">[1, 3, 0]</td></tr>
+</table></div>
+<div class="formula">Q = [[0,0,0],[0,1,0],[0,0,1]]　p = [0,0,0]ᵀ　A = 上表四列　c = [1,1,1,1]ᵀ</div>
+
+<details><summary>加分：手解出分界線（考題只要矩陣，看得懂就好）</summary>
+<p>四個限制：(i) −b ≥ 1　(ii) −b − 2w₁ − 2w₂ ≥ 1　(iii) b + 2w₁ ≥ 1　(iv) b + 3w₁ ≥ 1</p>
+<p>(i)＋(iii) 得 w₁ ≥ 1；(ii)＋(iii) 得 w₂ ≤ −1。要讓 ½(w₁²＋w₂²) 最小 → w = (1, −1)，b = −1。</p>
+<p>分類器 g(x) = sign(x₁ − x₂ − 1)，margin = 1/√2，support vectors 是前三個點。</p></details>
+
+<details><summary>練習：(1,1) −1、(1,0) −1、(3,1) +1、(4,2) +1，寫出 Q、p、A、c</summary>
+<p>Q = diag(0,1,1)，p = [0,0,0]ᵀ，c = [1,1,1,1]ᵀ</p>
+<p>A 四列：[−1, −1, −1]、[−1, −1, 0]、[1, 3, 1]、[1, 4, 2]</p>
+<p>（解出來是 w = (1,0)、b = −2，也就是分界線 x₁ = 2，margin = 1。）</p></details>
+
+<div class="box warn"><b>最常犯的錯</b>① −1 類那一列忘了整列變號。② Q 的左上角寫成 1。③ u 的順序是 b 在最前面，A 的第一欄對應的是 b。</div>
+
+
+<h2 id="pla">PLA vs SVM：挑線的方式不同 <span class="badge b2">常考</span></h2>
+<div class="tablewrap"><table>
+<tr><th></th><th>感知器 PLA</th><th>SVM</th></tr>
+<tr><td>挑哪條</td><td>找到<b>任何一條</b>全部分對的就停</td><td>在所有分對的線裡挑<b>最胖</b>的</td></tr>
+<tr><td>抗雜訊</td><td>可能貼著資料點，差</td><td>離資料點最遠，好</td></tr>
+</table></div>
+
+<h2 id="dist">距離公式：為什麼把 b 獨立出來？</h2>
+<div class="formula">點到超平面的距離 = |wᵀx + b| / ‖w‖</div>
+<div class="box memo"><b>背這段</b>w 是超平面的<b>法向量</b>（決定方向），b 只負責<b>平移</b>。算距離要除以法向量的長度，b 不屬於法向量，不能算進 ‖w‖，所以要分開寫。</div>
+<details><summary>Fun Time：x₁ + x₂ = 1，三點 (3,0)、(0,4)、(0,0) 的 margin？</summary>
+<p>距離分別是 2/√2、3/√2、1/√2。margin 是最小值 <b>1/√2</b>。</p></details>
+
+<h2 id="scale">權重縮放技巧（三步）<span class="badge b2">常考</span></h2>
+<ol>
+<li>(w, b) 同乘一個正數，超平面不變（x₁−x₂−1=0 和 2x₁−2x₂−2=0 是同一條）。</li>
+<li>所以可以縮放到讓最近的點剛好 y<sub>n</sub>(wᵀx<sub>n</sub>+b) = 1。</li>
+<li>此時 margin = 1/‖w‖，「最大化 1/‖w‖」就等於「最小化 ½wᵀw」。</li>
+</ol>
+
+<h2 id="funtime">Fun Time：兩點的最大邊界超平面</h2>
+<p>資料只有 (v, +1) 和 (−v, −1)：答案是兩點連線的<b>中垂線</b> v₁x₁ + v₂x₂ = 0。例如 v = (2,1) → 2x₁ + x₂ = 0。</p>
+
+<h2 id="meaning">兩個延伸意義</h2>
+<div class="box memo"><b>拿掉非 support vector</b>超平面不變。代表模型只由少數邊界樣本決定，遠處資料多一筆少一筆都沒影響；只要記住關鍵樣本。</div>
+<div class="box memo"><b>大邊界＋特徵轉換</b>特徵轉換能讓邊界彎得很精緻，但分法太多容易過擬合。大邊界限制了分法數量（dichotomies 少 → VC 維低），可以<b>精緻又不亂來</b>，這就是非線性 SVM 的基礎。</div>
+
+<h2 id="think">老師的思考題</h2>
+<details><summary>能分對的直線有無限多條，為何偏好最寬的？</summary><p>測試資料帶雜訊，會在原本位置附近晃動；路越寬，晃過界的機會越小，較不會過擬合。</p></details>
+<details><summary>為何其他樣本對超平面沒影響？說明 SVM 什麼特性？</summary><p>它們的限制條件沒有「頂到」（大於 1），拿掉解不變。SVM 由少數關鍵邊界樣本決定。</p></details>
+<details><summary>大邊界如何減少二分法數量？怎麼為非線性 SVM 鋪路？</summary><p>要求最小寬度後，很多種分法根本做不到，有效複雜度下降；因此之後可以放心搭配複雜特徵轉換。</p></details>
+
+<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 16 章了」，就會照上面的清單出題考你。</div>
+</main>
+<script>
+function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
+window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+<script>
+(function(){var r=document.documentElement,b=document.createElement('button');
+b.type='button';b.id='themeBtn';
+function label(){b.textContent=r.getAttribute('data-theme')==='dark'?'☀️ 淺色':'🌙 深色'}
+b.onclick=function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}label()};
+label();document.body.appendChild(b)})();
+</script>
+</body>
+</html>

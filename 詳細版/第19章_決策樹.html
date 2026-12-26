@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第19章 Decision Tree 決策樹</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
+--blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
+--blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
+:root[data-theme=dark]{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+--blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
+h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
+h3{font-size:18px;margin:28px 0 8px}
+h4{font-size:16px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:24px}
+a{color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 12px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
+nav a{text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
+.b3{background:var(--red);color:#fff}
+.b2{background:var(--orange);color:#fff}
+.b1{background:var(--line);color:var(--ink)}
+.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
+.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
+.box>b:first-child{display:block;margin-bottom:2px}
+.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
+.memo{background:var(--green-bg);border-color:var(--green)}
+.tip{background:var(--blue-bg);border-color:var(--blue)}
+.warn{background:var(--red-bg);border-color:var(--red)}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-bg)}
+td.n,th.n{text-align:center;white-space:nowrap}
+tr.hl td{background:var(--yellow-bg);font-weight:700}
+.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
+code,pre{font-family:Consolas,"Courier New",monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
+/* SVG */
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.t{fill:var(--ink);font-size:14px}
+.ts{fill:var(--muted);font-size:12px}
+.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
+.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
+.bx.green{fill:var(--green-bg);stroke:var(--green)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.ln.thick{stroke-width:2.5}
+.ln.dash,.curve.dash{stroke-dasharray:7 5}
+.ln.dot{stroke-dasharray:2 4}
+.ln.blue-s{stroke:var(--blue)}
+.ln.orange-s{stroke:var(--orange)}
+.wire{stroke:var(--line);stroke-width:1.2}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1}
+.curve{fill:none;stroke-width:2.2}
+.curve.blue-s{stroke:var(--blue)}
+.curve.orange-s{stroke:var(--orange)}
+.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
+.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
+.street{fill:var(--yellow-bg)}
+.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
+nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+#themeBtn{position:fixed;right:14px;bottom:14px;z-index:9;font:inherit;font-size:14px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+@media print{#themeBtn{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<main>
+<h1 id="top">第 19 章｜Decision Tree 決策樹 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html" class=cur>第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#views">了解決策樹以條件式聚合與路徑組合做預測</a></li><li><a href="#views">能從路徑視角與遞迴視角說明樹與子樹</a></li><li><a href="#tree-concept">了解分支數、分支標準、終止條件、葉節點假設</a></li><li><a href="#tree-concept">能說明 C&RT 二元分支與純化資料</a></li><li><a href="#why-gini">了解 Gini 同時考量所有類別比例</a></li><li><a href="#gini">能計算類別與數值特徵的總 Gini 並選出最佳切分</a></li><li><a href="#trace">能照條件追蹤決策樹的輸出路徑</a></li><li><a href="#reuse">知道數值特徵可在不同節點用不同門檻</a></li><li><a href="#tree-concept">了解完全生長樹的終止條件與過擬合原因</a></li><li><a href="#tree-concept">能說明限制葉節點數的剪枝與驗證調參</a></li><li><a href="#surrogate">了解類別子集分支與替代分支處理缺失值</a></li><li><a href="#tree-concept">能列舉決策樹的五大優勢</a></li></ol></div>
+<h2 id="tree">決策樹 C&amp;RT <span class="badge b3">必考</span><span class="badge yr">24・15分</span></h2>
+
+<div class="box analogy"><b>生活比喻：醫生問診</b>
+一次問一個是非題（年齡超過 60 嗎？血壓低嗎？），把病人分成兩群，一直問到同一群人都該開同一種藥。好問題＝問完之後兩邊都很「單純」。</div>
+
+<h3 id="gini">手算只要會這兩條</h3>
+<div class="formula">Gini = 1 − Σ p<sub>k</sub>²　（0 表示完全純，越小越好）</div>
+<div class="formula">兩類的快速算法：一群裡有 a 個 A、b 個 B → Gini = 2ab / (a+b)²<br>切法的分數 = 左邊人數比例 × 左 Gini ＋ 右邊人數比例 × 右 Gini</div>
+
+<div class="box memo"><b>解題 SOP</b>
+<ol>
+<li>列出所有切法。<b>數字特徵：</b>由小到大排序，取相鄰兩值的中點。<b>類別特徵：</b>把類別分成兩堆的所有組合。</li>
+<li>每個切法算加權 Gini。</li>
+<li>選<b>最小</b>的（平手任選，註明一下）。</li>
+<li>左右兩邊分別重複；一群裡全部同類（或特徵完全相同）就停。</li>
+<li>葉子填該群的多數類別，畫出樹。</li>
+</ol></div>
+
+<h3>2024 原題完整解</h3>
+<div class="tablewrap"><table>
+<tr><th class="n">#</th><th class="n">性別</th><th class="n">年齡</th><th class="n">血壓</th><th class="n">藥</th></tr>
+<tr><td class="n">1</td><td class="n">男</td><td class="n">20</td><td class="n">正常</td><td class="n">A</td></tr>
+<tr><td class="n">2</td><td class="n">女</td><td class="n">73</td><td class="n">正常</td><td class="n">B</td></tr>
+<tr><td class="n">3</td><td class="n">男</td><td class="n">37</td><td class="n">高</td><td class="n">A</td></tr>
+<tr><td class="n">4</td><td class="n">男</td><td class="n">33</td><td class="n">低</td><td class="n">B</td></tr>
+<tr><td class="n">5</td><td class="n">女</td><td class="n">48</td><td class="n">高</td><td class="n">A</td></tr>
+<tr><td class="n">6</td><td class="n">男</td><td class="n">29</td><td class="n">正常</td><td class="n">A</td></tr>
+</table></div>
+<p><b>第一層</b>（全部 6 筆：4 個 A、2 個 B）。「(3,1)」代表 3 個 A、1 個 B。年齡排序 20, 29, 33, 37, 48, 73 → 門檻 24.5, 31, 35, 42.5, 60.5。</p>
+<div class="tablewrap"><table>
+<tr><th>切法</th><th class="n">左 (A,B)</th><th class="n">右 (A,B)</th><th class="n">加權 Gini</th></tr>
+<tr><td>性別：男｜女</td><td class="n">(3,1)</td><td class="n">(1,1)</td><td class="n">5/12</td></tr>
+<tr><td>血壓：{正常}｜{高,低}</td><td class="n">(2,1)</td><td class="n">(2,1)</td><td class="n">4/9</td></tr>
+<tr class="hl"><td>血壓：{低}｜{正常,高}</td><td class="n">(0,1)</td><td class="n">(4,1)</td><td class="n">4/15 ★</td></tr>
+<tr><td>血壓：{高}｜{正常,低}</td><td class="n">(2,0)</td><td class="n">(2,2)</td><td class="n">1/3</td></tr>
+<tr><td>年齡 ≤24.5｜&gt;24.5</td><td class="n">(1,0)</td><td class="n">(3,2)</td><td class="n">2/5</td></tr>
+<tr><td>年齡 ≤31｜&gt;31</td><td class="n">(2,0)</td><td class="n">(2,2)</td><td class="n">1/3</td></tr>
+<tr><td>年齡 ≤35｜&gt;35</td><td class="n">(2,1)</td><td class="n">(2,1)</td><td class="n">4/9</td></tr>
+<tr><td>年齡 ≤42.5｜&gt;42.5</td><td class="n">(3,1)</td><td class="n">(1,1)</td><td class="n">5/12</td></tr>
+<tr class="hl"><td>年齡 ≤60.5｜&gt;60.5</td><td class="n">(4,1)</td><td class="n">(0,1)</td><td class="n">4/15 ★</td></tr>
+</table></div>
+<p>最小值 4/15 有兩個（平手），解答選 <b>年齡 &gt; 60.5</b>。&gt;60.5 那邊只剩 1 個 B，停止。</p>
+<p><b>第二層</b>（≤60.5 的 #1,3,4,5,6：4 個 A、1 個 B）：</p>
+<div class="tablewrap"><table>
+<tr><th>切法</th><th class="n">加權 Gini</th></tr>
+<tr class="hl"><td>血壓：{低}｜{正常,高}</td><td class="n">0 ★（兩邊都純了）</td></tr>
+<tr><td>血壓：{正常} 或 {高} 單獨一邊；年齡門檻 31、35</td><td class="n">4/15</td></tr>
+<tr><td>性別；年齡門檻 24.5、42.5</td><td class="n">3/10</td></tr>
+</table></div>
+<div class="fig" style="--fw:520px"><svg viewBox="0 0 540 270" role="img" aria-label="2024 考題決策樹：年齡大於 60.5 為 B，否則血壓低為 B，其他為 A"><rect x="175" y="10" width="170" height="44" rx="8" class="bx blue"/><text x="260.0" y="37.0" class="t" text-anchor="middle">年齡 > 60.5 ?</text><rect x="55" y="112" width="110" height="50" rx="8" class="bx orange"/><text x="110.0" y="133.0" class="t" text-anchor="middle">藥 B</text><text x="110.0" y="151.0" class="ts" text-anchor="middle">(1 筆)</text><rect x="305" y="112" width="150" height="50" rx="8" class="bx blue"/><text x="380.0" y="142.0" class="t" text-anchor="middle">血壓 = 低 ?</text><rect x="230" y="212" width="110" height="50" rx="8" class="bx orange"/><text x="285.0" y="233.0" class="t" text-anchor="middle">藥 B</text><text x="285.0" y="251.0" class="ts" text-anchor="middle">(1 筆)</text><rect x="415" y="212" width="110" height="50" rx="8" class="bx green"/><text x="470.0" y="233.0" class="t" text-anchor="middle">藥 A</text><text x="470.0" y="251.0" class="ts" text-anchor="middle">(4 筆)</text><line x1="220.0" y1="54.0" x2="120.0" y2="108.0" class="ln" marker-end="url(#ar)"/><line x1="300.0" y1="54.0" x2="370.0" y2="108.0" class="ln" marker-end="url(#ar)"/><line x1="350.0" y1="162.0" x2="292.0" y2="208.0" class="ln" marker-end="url(#ar)"/><line x1="405.0" y1="162.0" x2="465.0" y2="208.0" class="ln" marker-end="url(#ar)"/><text x="150.0" y="76.0" class="t" text-anchor="middle">是</text><text x="358.0" y="76.0" class="t" text-anchor="middle">否</text><text x="300.0" y="184.0" class="t" text-anchor="middle">是</text><text x="456.0" y="184.0" class="t" text-anchor="middle">否</text></svg></div>
+
+<details><summary>練習：天氣與溫度，建出「要不要打球」的樹</summary>
+<p>資料：(晴,20,否)、(陰,22,是)、(晴,28,是)、(晴,30,否)、(陰,33,否)</p>
+<p><b>第一層</b>：溫度門檻 21, 25, 29, 31.5 和天氣。加權 Gini 依序為 2/5、7/15、<b>4/15</b>、2/5；天氣 晴｜陰 為 7/15。選<b>溫度 &gt; 29</b>，右邊 2 筆都是「否」→ 停。</p>
+<p><b>第二層</b>（≤29 的三筆：否、是、是）：溫度 &gt; 21 可切到 Gini = 0。</p>
+<p><b>結果</b>：溫度 &gt; 29 → 否；否則溫度 &gt; 21 → 是；否則 → 否。</p></details>
+
+<h3 id="tree-concept">觀念題 <span class="badge b2">常考</span></h3>
+<div class="box memo"><b>背這段</b>
+<ul>
+<li><b>決策樹要決定四件事：</b>分幾支、分支條件、何時停止、葉子放什麼（base hypothesis）。</li>
+<li><b>C&amp;RT：</b>每次分兩支；葉子是常數（分類取多數、迴歸取平均）。</li>
+<li><b>Impurity 函數（老師標重點）：</b>迴歸用平方誤差 (1/N)Σ(y−ȳ)²；分類用錯誤率 1 − max p<sub>k</sub> 或 <b>Gini</b> 1 − Σp<sub>k</sub>²。Gini 考慮到<b>所有類別</b>的比例，錯誤率只看最多的那一類。</li>
+<li><b>停止條件：</b>節點內 y 全部相同，或 x 全部相同。</li>
+<li><b>過擬合與剪枝：</b>長到底訓練誤差為 0，但會過擬合。剪枝最小化「E<sub>in</sub> ＋ λ × 葉子數」，每次移除一片葉子，λ 用驗證集挑。</li>
+<li><b>缺失值：</b>用替代分支（surrogate branch），例如缺體重就用身高代替判斷。</li>
+<li><b>五大優點：</b>① 人看得懂 ② 多類別容易 ③ 類別特徵容易 ④ 缺失特徵容易 ⑤ 非線性且訓練、預測快。</li>
+<li><b>缺點：</b>偏經驗法則、缺少理論保證。另一個有名演算法：C4.5。</li>
+</ul></div>
+
+
+<h2 id="views">看樹的兩種方式</h2>
+<div class="box memo"><b>背這段</b>
+<b>路徑視角：</b>每條從根到葉的路徑是一串「如果…而且…」條件；一筆資料只會走到其中一條，輸出那片葉子的值。<br>
+<b>遞迴視角：</b>一棵樹 ＝ 根節點的分支條件 ＋ 各分支底下的<b>子樹</b>。</div>
+<div class="formula">路徑：G(x) = Σ<sub>t</sub> [x 在路徑 t 上] · leaf<sub>t</sub>(x)　　遞迴：G(x) = Σ<sub>c</sub> [b(x)=c] · G<sub>c</sub>(x)</div>
+<p><b>和 AdaBoost 的差別：</b>決策樹是<b>條件式聚合</b>（依條件只採用一個分支的答案）；AdaBoost 是<b>線性聚合</b>（每個分類器都出意見，加權相加）。</p>
+
+<h2 id="trace">課堂練習：照條件追蹤路徑</h2>
+<p>「要不要來上 ML 課」這棵樹：</p>
+<pre>想睡？
+├─ 是 → 不來
+└─ 否 → 打 LoL？
+        ├─ 是 → 不來
+        └─ 否 → 有約會？
+                ├─ 是 → 不來
+                └─ 否 → 來</pre>
+<details><summary>不想睡、沒打 LoL、有約會 → 結果？</summary><p>不來。路徑：想睡=否 → LoL=否 → 約會=是。只有三個都「否」才會來。</p></details>
+
+<h2 id="reuse">同一個數值特徵可以重複使用 <span class="badge b2">常考</span></h2>
+<p>不同節點可以用<b>同一個特徵、不同門檻</b>。投影片的例子：一個分支問「運動 &lt; 20 分鐘？」，它下面再問「&lt; 10 分鐘？」，另一個分支問「&gt; 30 分鐘？」。因為每個節點面對的資料子集不同，最佳門檻就不同。葉節點的類別也可以重複出現。</p>
+
+<h2 id="why-gini">Gini 比錯誤率好在哪？（例子）</h2>
+<p>原本 4 個 A、4 個 B，有兩種切法：</p>
+<div class="tablewrap"><table>
+<tr><th>切法</th><th class="n">左 (A,B)</th><th class="n">右 (A,B)</th><th class="n">錯誤率</th><th class="n">Gini</th></tr>
+<tr><td>甲</td><td class="n">(3,1)</td><td class="n">(1,3)</td><td class="n">0.25</td><td class="n">0.375</td></tr>
+<tr><td>乙</td><td class="n">(2,4)</td><td class="n">(2,0)</td><td class="n">0.25</td><td class="n">0.333</td></tr>
+</table></div>
+<p>錯誤率分不出高下；Gini 看得出乙有一邊<b>完全純</b>，比較好。</p>
+
+<h2 id="surrogate">替代分支怎麼運作？</h2>
+<p>訓練時除了最佳分支，另外記下「分出來結果最像它」的條件。預測時那個特徵缺了，就改問替代條件。例：主要問「體重 ≤ 50？」缺體重 → 改問「身高 ≤ 155？」。</p>
+
+<h2 id="think">老師的思考題</h2>
+<details><summary>如何用 Gini 挑類別與數值特徵的分支？為何同一數值特徵可出現多次？</summary><p>類別特徵試所有子集切法，數值特徵排序取相鄰中點當門檻；各算加權 Gini 取最小。每個節點的資料子集不同，所以同一特徵可用新門檻再切。</p></details>
+<details><summary>完全生長樹訓練誤差很低，為何測試不理想？剪枝怎麼改善？</summary><p>它把雜訊也背下來了。剪枝最小化 E<sub>in</sub> + λ×葉子數，λ 用驗證集挑。</p></details>
+<details><summary>預測時重要特徵缺失，C&amp;RT 怎麼辦？</summary><p>用訓練時記下的替代分支（surrogate branch）。</p></details>
+<details><summary>決策樹為何在商業、醫療受歡迎，卻被說缺乏理論？</summary><p>規則看得懂、能解釋、混合資料可直接用又快；但分支、停止、剪枝多靠經驗法則，缺少嚴謹的理論保證。</p></details>
+<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 19 章了」，就會照上面的清單出題考你。</div>
+</main>
+<script>
+function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
+window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+<script>
+(function(){var r=document.documentElement,b=document.createElement('button');
+b.type='button';b.id='themeBtn';
+function label(){b.textContent=r.getAttribute('data-theme')==='dark'?'☀️ 淺色':'🌙 深色'}
+b.onclick=function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}label()};
+label();document.body.appendChild(b)})();
+</script>
+</body>
+</html>

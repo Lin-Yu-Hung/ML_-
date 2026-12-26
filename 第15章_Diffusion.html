@@ -3,195 +3,285 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第15章 Diffusion 擴散模型</title>
-<script>
-(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
-if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
-document.documentElement.setAttribute('data-theme',t)})();
-</script>
+<title>第15章 擴散模型 Diffusion</title>
 <style>
-:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
---blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
---blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
-:root[data-theme=dark]{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
---blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
---blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}
+/* layout: top bar, contents rail, one book page at a time */
+:root{
+  --paper:#eef2f8; --sheet:#ffffff; --ink:#17223b; --soft:#566480; --line:#d5dceb;
+  --accent:#1d6c8c; --tint:#e6f1f6; --hl:#ffdf6b; --warn:#b83a26; --good:#1f7446;
+  --head:"Noto Serif TC",serif; --body:"Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f131c; --sheet:#171d2a; --ink:#e6ebf5; --soft:#9ba8c0; --line:#2d374c;
+  --accent:#6fc6df; --tint:#1d2b39; --hl:#6e5a0c; --warn:#ff8f7a; --good:#70d49b; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#0f131c; --sheet:#171d2a; --ink:#e6ebf5; --soft:#9ba8c0; --line:#2d374c;
+  --accent:#6fc6df; --tint:#1d2b39; --hl:#6e5a0c; --warn:#ff8f7a; --good:#70d49b; color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
-main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
-h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
-h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
-h3{font-size:18px;margin:28px 0 8px}
-h4{font-size:16px;margin:18px 0 4px}
-p{margin:8px 0}
-ul,ol{margin:6px 0;padding-left:24px}
-a{color:var(--blue)}
-.sub{color:var(--muted);margin:0 0 12px}
-nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
-nav a{text-decoration:none}
-.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
-.b3{background:var(--red);color:#fff}
-.b2{background:var(--orange);color:#fff}
-.b1{background:var(--line);color:var(--ink)}
-.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
-.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
-.box>b:first-child{display:block;margin-bottom:2px}
-.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
-.memo{background:var(--green-bg);border-color:var(--green)}
-.tip{background:var(--blue-bg);border-color:var(--blue)}
-.warn{background:var(--red-bg);border-color:var(--red)}
-.tablewrap{overflow-x:auto;margin:10px 0}
-table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 var(--body)}
+header{position:sticky;top:0;z-index:5;background:var(--sheet);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-family:var(--head);flex:1;min-width:180px}
+#bar{position:absolute;left:0;bottom:-1px;height:3px;background:var(--accent)}
+button{font:inherit;cursor:pointer;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--sheet);border-color:var(--accent);font-weight:700}
+button[aria-pressed="true"]{background:var(--hl)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+nav{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:70px;font-size:14px}
+nav a{color:var(--soft);text-decoration:none;padding:3px 10px;border-left:3px solid var(--line)}
+nav a.on{color:var(--ink);font-weight:700;border-color:var(--accent);background:var(--tint)}
+main{background:var(--sheet);border:1px solid var(--line);border-radius:4px;box-shadow:0 2px 14px rgb(0 0 0/.08);padding:28px clamp(16px,4vw,48px);min-width:0}
+.page{display:none}.page.on{display:block}
+h1,h2,h3{font-family:var(--head);text-wrap:balance;line-height:1.4}
+h1{font-size:34px;margin:8px 0}
+h2{font-size:26px;margin:0 0 14px;border-bottom:3px double var(--line);padding-bottom:8px}
+h3{font-size:19px;margin:28px 0 8px;color:var(--accent)}
+mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;font-weight:700}
+body.hide-key mark:not(.show){background:var(--line);color:transparent;border-radius:3px;cursor:pointer}
+.note{border-left:4px solid var(--accent);background:var(--tint);padding:8px 14px;margin:14px 0;border-radius:0 6px 6px 0}
+.note.trap{border-color:var(--warn)}
+.note>strong:first-child{display:block;font-size:13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
-th{background:var(--blue-bg)}
-td.n,th.n{text-align:center;white-space:nowrap}
-tr.hl td{background:var(--yellow-bg);font-weight:700}
-.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
-details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
-summary{cursor:pointer;font-weight:700}
-details[open] summary{margin-bottom:6px}
-.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
-code,pre{font-family:Consolas,"Courier New",monospace}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
-.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
-/* SVG */
-svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
-.t{fill:var(--ink);font-size:14px}
-.ts{fill:var(--muted);font-size:12px}
-.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
-.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
-.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
-.bx.green{fill:var(--green-bg);stroke:var(--green)}
-.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
-.ln.thick{stroke-width:2.5}
-.ln.dash,.curve.dash{stroke-dasharray:7 5}
-.ln.dot{stroke-dasharray:2 4}
-.ln.blue-s{stroke:var(--blue)}
-.ln.orange-s{stroke:var(--orange)}
-.wire{stroke:var(--line);stroke-width:1.2}
-.grid{stroke:var(--grid);stroke-width:1}
-.axis{stroke:var(--muted);stroke-width:1}
-.curve{fill:none;stroke-width:2.2}
-.curve.blue-s{stroke:var(--blue)}
-.curve.orange-s{stroke:var(--orange)}
-.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
-.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
-.street{fill:var(--yellow-bg)}
-.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
-@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
-nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
-#themeBtn{position:fixed;right:14px;bottom:14px;z-index:9;font:inherit;font-size:14px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-@media print{#themeBtn{display:none}}
+th{background:var(--tint)}
+figure{margin:14px 0;overflow-x:auto}
+figcaption{font-size:13px;color:var(--soft)}
+svg{width:100%;min-width:560px;height:auto;font:13px var(--body)}
+svg .n rect{fill:var(--tint);stroke:var(--accent);stroke-width:1.4}
+svg .n text{fill:var(--ink)} svg .n line{stroke:var(--accent)}
+svg .e{stroke:var(--soft);fill:none;stroke-width:1.3}
+svg .l{fill:var(--ink);font-size:12px;paint-order:stroke;stroke:var(--sheet);stroke-width:5px}
+svg .dash{fill:none;stroke:var(--warn);stroke-dasharray:6 4;stroke-width:1.6}
+svg .n.on rect{fill:var(--hl);stroke-width:3}
+svg .msg.on path{stroke:var(--warn);stroke-width:3} svg .msg.on text{font-weight:700;fill:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cards button{min-height:110px;text-align:left;padding:12px;border-radius:8px}
+.cards b{display:block;font-family:var(--head)}
+.cards span{display:none;font-size:14px}
+.cards button.open{background:var(--tint);border-color:var(--accent)}
+.cards button.open span{display:block}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q p{margin:0 0 6px}
+.q label{display:block;padding:2px 0;cursor:pointer}
+input[type=text],textarea{font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;max-width:100%}
+textarea{width:100%;min-height:96px}
+.fb{margin-top:8px;font-size:15px;border-left:4px solid var(--line);padding-left:10px}
+.fb.ok{border-color:var(--good)} .fb.no{border-color:var(--warn)}
+#result{font-size:18px;background:var(--tint);padding:14px;border-radius:8px;margin:14px 0}
+#result:empty{display:none}
+.pager{display:flex;justify-content:space-between;margin-top:36px;gap:10px}
+@media (max-width:760px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:10px}
+  nav{position:static;flex-direction:row;overflow-x:auto;white-space:nowrap}
+  nav a{border-left:0;border-bottom:3px solid var(--line)}
+}
+.tag{display:inline-block;font-size:12px;padding:0 8px;border-radius:10px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.tag.warn{border-color:var(--warn);color:var(--warn)}
+textarea.code{font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.7;min-height:190px}
+.live{border:1px dashed var(--line);border-radius:8px;padding:8px;margin:8px 0;overflow-x:auto}
+.live svg{min-width:520px}
+svg .init{fill:var(--ink)} svg .ring{fill:none;stroke:var(--ink);stroke-width:1.5}
+ul.check{list-style:none;padding:0;font-size:15px} ul.check li.ok{color:var(--good)} ul.check li.no{color:var(--warn)}
+.tfq{border-top:1px solid var(--line);padding:10px 0} .tfq p{margin:0 0 6px}
+.gallery{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.gallery>div{border:1px solid var(--line);border-radius:8px;padding:10px}
+.gallery svg{display:block;min-width:480px;max-width:620px}.gallery>div{overflow-x:auto}
+details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:700}
+.q figure{max-width:520px} .q figure svg{min-width:420px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<header>
+  <b>第15章 擴散模型 Diffusion</b>
+  <button id="theme" type="button">切換深淺色</button>
+  <script>
+  /* theme toggle: follows the device until the reader picks one */
+  (() => {
+    const root = document.documentElement, btn = document.getElementById("theme"), mq = matchMedia("(prefers-color-scheme:dark)");
+    let pick = null;
+    try { pick = localStorage.getItem("exam-theme"); } catch {}
+    if (pick !== "light" && pick !== "dark") pick = null;
+    const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : mq.matches;
+    const sync = () => {
+      if (pick && root.dataset.theme !== pick) root.dataset.theme = pick;
+      btn.textContent = isDark() ? "☀ 切換淺色" : "☾ 切換深色";
+    };
+    btn.onclick = () => {
+      pick = isDark() ? "light" : "dark";
+      try { localStorage.setItem("exam-theme", pick); } catch {}
+      sync();
+    };
+    new MutationObserver(sync).observe(root, {attributes:true, attributeFilter:["data-theme"]});
+    mq.addEventListener("change", sync);
+    sync();
+  })();
+  </script>
+  <button id="hide" aria-pressed="false">遮住重點背誦</button>
+  <div id="bar"></div>
+</header>
+<div class="wrap">
+<nav id="toc"></nav>
 <main>
-<h1 id="top">第 15 章｜Diffusion 擴散模型 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2023 考 14 分；2024 生成模型 9 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html" class=cur>第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#d-principle">了解擴散模型把高斯雜訊映射到真實影像分布</a></li><li><a href="#d-process">了解前向過程逐步加雜訊</a></li><li><a href="#schedule">能說明線性排程控制各步雜訊比例的作用</a></li><li><a href="#d-process">了解反向過程疊代去噪的流程，以及為何分多步比一步生成好</a></li><li><a href="#schedule">能說明步數 t 作為條件輸入模型的意義</a></li><li><a href="#t2i">了解文字指令如何輸入去噪模型做 Text-to-Image</a></li><li><a href="#ddpm">能說明 DDPM 訓練階段預測雜訊的目標，和取樣階段的不同</a></li><li><a href="#d-vs">了解只需訓練單一去噪網路（U-Net）的優勢</a></li><li><a href="#why-both">能說明 FID 衡量特徵分布距離</a></li><li><a href="#why-both">了解 CLIP Score 評估圖文語意相關性</a></li><li><a href="#demo">知道塗鴉生圖、Outpainting、Inpainting、風格生成各在做什麼</a></li></ol></div>
-<h2 id="diff">Diffusion 擴散模型 <span class="badge b3">必考</span><span class="badge yr">23・14分</span><span class="badge yr">24</span></h2>
-
-<div class="box analogy"><b>生活比喻：沙畫</b>
-一幅畫上不斷撒沙子，最後只剩一盤沙（Forward）。模型反覆練習「猜出剛剛撒了哪些沙，把它撥掉」。練熟之後，給它一盤全新的沙，它也能一層層撥出一幅沒看過的畫（Reverse）。</div>
-
-<div class="fig" style="--fw:760px"><svg viewBox="0 0 760 250" role="img" aria-label="Diffusion 正向加噪與反向去噪示意圖"><rect x="20" y="70" width="100" height="100" rx="6" class="bx"/><g opacity="1"><circle cx="98" cy="92" r="10" class="f-yellow"/><path d="M38 118 L68 90 L98 118 Z" class="f-orange"/><rect x="46" y="118" width="44" height="36" class="f-blue"/><rect x="62" y="132" width="12" height="22" class="f-panel"/><rect x="28" y="154" width="84" height="6" class="f-green"/></g><text x="70.0" y="190.0" class="t" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">0</tspan> 原圖</text><rect x="175" y="70" width="100" height="100" rx="6" class="bx"/><g opacity="0.85"><circle cx="253" cy="92" r="10" class="f-yellow"/><path d="M193 118 L223 90 L253 118 Z" class="f-orange"/><rect x="201" y="118" width="44" height="36" class="f-blue"/><rect x="217" y="132" width="12" height="22" class="f-panel"/><rect x="183" y="154" width="84" height="6" class="f-green"/></g><path d="M207 87h3v3h-3zM237 80h3v3h-3zM227 106h3v3h-3zM183 119h3v3h-3zM181 112h3v3h-3zM184 81h3v3h-3zM217 148h3v3h-3zM189 93h3v3h-3zM235 159h3v3h-3zM231 109h3v3h-3zM267 77h3v3h-3zM256 99h3v3h-3zM191 84h3v3h-3zM206 147h3v3h-3zM194 126h3v3h-3zM236 107h3v3h-3zM228 79h3v3h-3zM183 92h3v3h-3zM240 112h3v3h-3zM207 126h3v3h-3zM219 100h3v3h-3zM250 137h3v3h-3zM200 125h3v3h-3zM226 153h3v3h-3zM244 99h3v3h-3zM267 84h3v3h-3zM216 142h3v3h-3zM192 117h3v3h-3zM182 134h3v3h-3zM248 125h3v3h-3zM258 102h3v3h-3zM241 127h3v3h-3zM231 115h3v3h-3zM254 159h3v3h-3zM221 133h3v3h-3zM184 137h3v3h-3zM237 163h3v3h-3zM253 99h3v3h-3zM213 134h3v3h-3zM180 115h3v3h-3zM193 84h3v3h-3zM183 143h3v3h-3zM190 96h3v3h-3zM214 152h3v3h-3zM185 114h3v3h-3z" class="f-noise"/><text x="225.0" y="190.0" class="t" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan></text><rect x="330" y="70" width="100" height="100" rx="6" class="bx"/><g opacity="0.6"><circle cx="408" cy="92" r="10" class="f-yellow"/><path d="M348 118 L378 90 L408 118 Z" class="f-orange"/><rect x="356" y="118" width="44" height="36" class="f-blue"/><rect x="372" y="132" width="12" height="22" class="f-panel"/><rect x="338" y="154" width="84" height="6" class="f-green"/></g><path d="M383 153h3v3h-3zM408 152h3v3h-3zM358 111h3v3h-3zM366 153h3v3h-3zM420 87h3v3h-3zM349 94h3v3h-3zM354 117h3v3h-3zM387 97h3v3h-3zM333 111h3v3h-3zM367 125h3v3h-3zM420 136h3v3h-3zM380 129h3v3h-3zM395 78h3v3h-3zM415 144h3v3h-3zM413 146h3v3h-3zM369 109h3v3h-3zM342 131h3v3h-3zM339 79h3v3h-3zM352 88h3v3h-3zM364 78h3v3h-3zM333 87h3v3h-3zM342 106h3v3h-3zM335 153h3v3h-3zM389 87h3v3h-3zM356 105h3v3h-3zM366 84h3v3h-3zM410 163h3v3h-3zM375 117h3v3h-3zM341 82h3v3h-3zM364 97h3v3h-3zM408 88h3v3h-3zM335 160h3v3h-3zM381 86h3v3h-3zM382 75h3v3h-3zM381 162h3v3h-3zM412 136h3v3h-3zM357 106h3v3h-3zM348 143h3v3h-3zM381 144h3v3h-3zM363 93h3v3h-3zM407 163h3v3h-3zM411 146h3v3h-3zM407 140h3v3h-3zM354 120h3v3h-3zM365 76h3v3h-3zM336 98h3v3h-3zM357 136h3v3h-3zM420 114h3v3h-3zM418 163h3v3h-3zM420 106h3v3h-3zM353 94h3v3h-3zM351 92h3v3h-3zM390 155h3v3h-3zM409 117h3v3h-3zM392 146h3v3h-3zM341 133h3v3h-3zM416 144h3v3h-3zM401 117h3v3h-3zM349 145h3v3h-3zM363 146h3v3h-3zM421 109h3v3h-3zM370 159h3v3h-3zM399 88h3v3h-3zM345 87h3v3h-3zM415 146h3v3h-3zM346 148h3v3h-3zM422 133h3v3h-3zM365 123h3v3h-3zM345 74h3v3h-3zM421 132h3v3h-3zM381 158h3v3h-3zM372 152h3v3h-3zM408 92h3v3h-3zM356 100h3v3h-3zM355 126h3v3h-3zM357 111h3v3h-3zM345 156h3v3h-3zM365 115h3v3h-3zM386 155h3v3h-3zM371 157h3v3h-3zM379 121h3v3h-3zM381 75h3v3h-3zM373 90h3v3h-3zM333 146h3v3h-3zM349 116h3v3h-3zM399 124h3v3h-3zM363 120h3v3h-3zM384 144h3v3h-3zM343 124h3v3h-3zM356 98h3v3h-3zM403 119h3v3h-3zM384 142h3v3h-3zM416 113h3v3h-3zM389 119h3v3h-3zM380 136h3v3h-3zM374 122h3v3h-3zM377 159h3v3h-3zM397 153h3v3h-3zM419 97h3v3h-3zM384 159h3v3h-3zM409 85h3v3h-3zM344 113h3v3h-3zM340 95h3v3h-3zM340 134h3v3h-3zM404 155h3v3h-3zM347 138h3v3h-3zM393 86h3v3h-3zM413 161h3v3h-3zM353 160h3v3h-3zM369 117h3v3h-3zM423 149h3v3h-3zM348 112h3v3h-3zM380 104h3v3h-3zM351 102h3v3h-3zM399 75h3v3h-3zM383 113h3v3h-3zM335 103h3v3h-3zM390 120h3v3h-3zM339 163h3v3h-3zM405 161h3v3h-3zM343 97h3v3h-3zM337 144h3v3h-3zM358 85h3v3h-3zM371 156h3v3h-3zM408 97h3v3h-3zM347 157h3v3h-3zM385 137h3v3h-3zM341 78h3v3h-3zM396 112h3v3h-3zM340 158h3v3h-3zM391 146h3v3h-3zM341 151h3v3h-3zM339 152h3v3h-3zM374 104h3v3h-3zM383 157h3v3h-3zM357 85h3v3h-3zM381 95h3v3h-3zM343 88h3v3h-3zM338 91h3v3h-3zM361 101h3v3h-3zM402 99h3v3h-3zM379 89h3v3h-3zM365 75h3v3h-3zM356 74h3v3h-3zM400 123h3v3h-3zM350 116h3v3h-3zM418 83h3v3h-3zM408 112h3v3h-3zM378 149h3v3h-3zM369 119h3v3h-3z" class="f-noise"/><text x="380.0" y="190.0" class="t" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">t</tspan></text><rect x="485" y="70" width="100" height="100" rx="6" class="bx"/><g opacity="0.3"><circle cx="563" cy="92" r="10" class="f-yellow"/><path d="M503 118 L533 90 L563 118 Z" class="f-orange"/><rect x="511" y="118" width="44" height="36" class="f-blue"/><rect x="527" y="132" width="12" height="22" class="f-panel"/><rect x="493" y="154" width="84" height="6" class="f-green"/></g><path d="M551 162h3v3h-3zM519 149h3v3h-3zM552 131h3v3h-3zM525 105h3v3h-3zM493 85h3v3h-3zM494 140h3v3h-3zM511 88h3v3h-3zM496 150h3v3h-3zM567 134h3v3h-3zM514 95h3v3h-3zM515 115h3v3h-3zM502 114h3v3h-3zM512 161h3v3h-3zM577 123h3v3h-3zM510 161h3v3h-3zM516 105h3v3h-3zM488 108h3v3h-3zM531 119h3v3h-3zM506 119h3v3h-3zM488 97h3v3h-3zM496 109h3v3h-3zM492 75h3v3h-3zM516 94h3v3h-3zM541 121h3v3h-3zM556 133h3v3h-3zM553 153h3v3h-3zM523 103h3v3h-3zM578 87h3v3h-3zM554 132h3v3h-3zM492 149h3v3h-3zM569 130h3v3h-3zM555 147h3v3h-3zM501 121h3v3h-3zM534 149h3v3h-3zM561 148h3v3h-3zM541 154h3v3h-3zM550 136h3v3h-3zM509 76h3v3h-3zM500 106h3v3h-3zM498 149h3v3h-3zM539 130h3v3h-3zM545 135h3v3h-3zM533 73h3v3h-3zM561 141h3v3h-3zM534 122h3v3h-3zM548 79h3v3h-3zM555 96h3v3h-3zM495 97h3v3h-3zM554 92h3v3h-3zM555 162h3v3h-3zM533 108h3v3h-3zM532 135h3v3h-3zM558 129h3v3h-3zM546 80h3v3h-3zM501 96h3v3h-3zM556 101h3v3h-3zM540 74h3v3h-3zM494 97h3v3h-3zM549 136h3v3h-3zM549 99h3v3h-3zM535 115h3v3h-3zM530 84h3v3h-3zM569 91h3v3h-3zM577 158h3v3h-3zM490 115h3v3h-3zM563 161h3v3h-3zM529 97h3v3h-3zM507 159h3v3h-3zM507 126h3v3h-3zM501 121h3v3h-3zM575 85h3v3h-3zM563 119h3v3h-3zM569 137h3v3h-3zM509 155h3v3h-3zM532 75h3v3h-3zM488 118h3v3h-3zM529 100h3v3h-3zM501 104h3v3h-3zM517 149h3v3h-3zM488 141h3v3h-3zM564 84h3v3h-3zM572 138h3v3h-3zM570 99h3v3h-3zM522 109h3v3h-3zM579 127h3v3h-3zM521 112h3v3h-3zM513 77h3v3h-3zM497 149h3v3h-3zM514 158h3v3h-3zM511 97h3v3h-3zM534 90h3v3h-3zM522 160h3v3h-3zM568 147h3v3h-3zM545 156h3v3h-3zM574 123h3v3h-3zM553 78h3v3h-3zM555 114h3v3h-3zM556 132h3v3h-3zM514 77h3v3h-3zM572 85h3v3h-3zM531 104h3v3h-3zM515 140h3v3h-3zM577 97h3v3h-3zM548 100h3v3h-3zM539 109h3v3h-3zM503 88h3v3h-3zM507 155h3v3h-3zM533 93h3v3h-3zM570 164h3v3h-3zM529 86h3v3h-3zM506 81h3v3h-3zM519 81h3v3h-3zM510 97h3v3h-3zM540 154h3v3h-3zM556 111h3v3h-3zM526 121h3v3h-3zM522 104h3v3h-3zM494 98h3v3h-3zM576 84h3v3h-3zM534 130h3v3h-3zM567 93h3v3h-3zM513 96h3v3h-3zM524 114h3v3h-3zM575 150h3v3h-3zM567 75h3v3h-3zM491 138h3v3h-3zM570 116h3v3h-3zM541 73h3v3h-3zM524 157h3v3h-3zM563 151h3v3h-3zM576 96h3v3h-3zM498 87h3v3h-3zM536 135h3v3h-3zM574 139h3v3h-3zM547 143h3v3h-3zM530 123h3v3h-3zM492 144h3v3h-3zM509 157h3v3h-3zM547 101h3v3h-3zM500 96h3v3h-3zM546 137h3v3h-3zM498 79h3v3h-3zM536 126h3v3h-3zM523 93h3v3h-3zM543 74h3v3h-3zM515 115h3v3h-3zM575 132h3v3h-3zM568 116h3v3h-3zM509 95h3v3h-3zM575 137h3v3h-3zM516 75h3v3h-3zM533 134h3v3h-3zM526 96h3v3h-3zM549 157h3v3h-3zM509 76h3v3h-3zM519 111h3v3h-3zM550 91h3v3h-3zM561 140h3v3h-3zM534 92h3v3h-3zM576 101h3v3h-3zM563 94h3v3h-3zM508 142h3v3h-3zM515 160h3v3h-3zM533 90h3v3h-3zM508 111h3v3h-3zM549 159h3v3h-3zM501 109h3v3h-3zM507 162h3v3h-3zM501 78h3v3h-3zM493 109h3v3h-3zM570 153h3v3h-3zM555 164h3v3h-3zM573 103h3v3h-3zM505 158h3v3h-3zM556 76h3v3h-3zM548 107h3v3h-3zM522 103h3v3h-3zM503 73h3v3h-3zM513 105h3v3h-3zM575 84h3v3h-3zM576 92h3v3h-3zM520 148h3v3h-3zM563 112h3v3h-3zM492 116h3v3h-3zM522 157h3v3h-3zM506 106h3v3h-3zM570 76h3v3h-3zM525 147h3v3h-3zM558 77h3v3h-3zM491 79h3v3h-3zM572 96h3v3h-3zM556 155h3v3h-3zM519 98h3v3h-3zM575 129h3v3h-3zM512 138h3v3h-3zM517 98h3v3h-3zM488 142h3v3h-3zM571 131h3v3h-3zM574 75h3v3h-3zM509 116h3v3h-3zM575 160h3v3h-3zM523 96h3v3h-3zM527 118h3v3h-3zM572 90h3v3h-3zM561 140h3v3h-3zM563 143h3v3h-3zM543 103h3v3h-3zM517 106h3v3h-3zM559 80h3v3h-3zM506 142h3v3h-3zM511 79h3v3h-3zM491 123h3v3h-3zM518 162h3v3h-3zM568 163h3v3h-3zM512 81h3v3h-3zM497 118h3v3h-3zM553 114h3v3h-3zM509 111h3v3h-3zM544 134h3v3h-3zM556 150h3v3h-3zM548 84h3v3h-3zM565 100h3v3h-3zM540 107h3v3h-3zM555 91h3v3h-3zM511 95h3v3h-3zM502 153h3v3h-3zM541 103h3v3h-3zM524 163h3v3h-3zM534 94h3v3h-3zM562 132h3v3h-3zM578 82h3v3h-3zM531 148h3v3h-3zM564 156h3v3h-3zM492 100h3v3h-3zM499 90h3v3h-3zM577 126h3v3h-3zM573 107h3v3h-3zM567 114h3v3h-3zM512 144h3v3h-3zM574 83h3v3h-3zM542 129h3v3h-3zM508 107h3v3h-3zM501 92h3v3h-3zM511 128h3v3h-3zM547 92h3v3h-3zM489 103h3v3h-3zM550 90h3v3h-3zM516 92h3v3h-3zM560 123h3v3h-3zM494 82h3v3h-3zM524 123h3v3h-3zM546 81h3v3h-3zM503 136h3v3h-3zM525 99h3v3h-3zM516 160h3v3h-3zM516 125h3v3h-3zM521 111h3v3h-3zM567 164h3v3h-3zM521 91h3v3h-3zM554 92h3v3h-3zM489 155h3v3h-3zM527 148h3v3h-3zM525 153h3v3h-3zM530 88h3v3h-3zM489 123h3v3h-3zM546 156h3v3h-3zM496 130h3v3h-3zM522 119h3v3h-3zM501 99h3v3h-3zM535 157h3v3h-3zM498 118h3v3h-3zM561 161h3v3h-3zM506 85h3v3h-3zM574 162h3v3h-3zM532 78h3v3h-3zM572 108h3v3h-3zM570 129h3v3h-3zM563 88h3v3h-3zM560 93h3v3h-3zM525 150h3v3h-3zM563 90h3v3h-3zM508 109h3v3h-3zM535 108h3v3h-3zM499 95h3v3h-3zM554 155h3v3h-3zM492 124h3v3h-3zM557 76h3v3h-3zM564 84h3v3h-3zM543 123h3v3h-3zM545 101h3v3h-3zM526 126h3v3h-3zM527 133h3v3h-3zM529 113h3v3h-3zM490 129h3v3h-3zM533 94h3v3h-3zM557 144h3v3h-3zM530 89h3v3h-3zM531 83h3v3h-3zM500 112h3v3h-3zM496 113h3v3h-3zM534 77h3v3h-3zM546 80h3v3h-3zM555 144h3v3h-3zM535 78h3v3h-3zM534 107h3v3h-3zM575 85h3v3h-3zM566 164h3v3h-3zM555 147h3v3h-3zM506 162h3v3h-3zM533 160h3v3h-3zM571 88h3v3h-3zM560 158h3v3h-3zM494 105h3v3h-3zM557 87h3v3h-3zM570 98h3v3h-3zM562 86h3v3h-3zM534 157h3v3h-3zM507 97h3v3h-3zM534 102h3v3h-3zM491 90h3v3h-3zM503 158h3v3h-3zM550 154h3v3h-3zM503 144h3v3h-3zM498 121h3v3h-3zM546 106h3v3h-3zM567 124h3v3h-3zM541 153h3v3h-3zM498 163h3v3h-3zM545 109h3v3h-3zM561 97h3v3h-3zM578 126h3v3h-3zM521 143h3v3h-3zM528 89h3v3h-3zM556 77h3v3h-3zM563 96h3v3h-3zM546 163h3v3h-3zM541 133h3v3h-3zM516 73h3v3h-3zM491 87h3v3h-3zM544 112h3v3h-3z" class="f-noise"/><text x="535.0" y="190.0" class="t" text-anchor="middle">…</text><rect x="640" y="70" width="100" height="100" rx="6" class="bx"/><g opacity="0.06"><circle cx="718" cy="92" r="10" class="f-yellow"/><path d="M658 118 L688 90 L718 118 Z" class="f-orange"/><rect x="666" y="118" width="44" height="36" class="f-blue"/><rect x="682" y="132" width="12" height="22" class="f-panel"/><rect x="648" y="154" width="84" height="6" class="f-green"/></g><path d="M690 154h3v3h-3zM655 94h3v3h-3zM702 75h3v3h-3zM643 105h3v3h-3zM653 106h3v3h-3zM663 126h3v3h-3zM697 92h3v3h-3zM700 116h3v3h-3zM655 158h3v3h-3zM665 87h3v3h-3zM652 131h3v3h-3zM722 144h3v3h-3zM680 97h3v3h-3zM644 132h3v3h-3zM694 105h3v3h-3zM702 113h3v3h-3zM728 140h3v3h-3zM666 155h3v3h-3zM647 121h3v3h-3zM680 95h3v3h-3zM648 144h3v3h-3zM644 123h3v3h-3zM729 86h3v3h-3zM661 128h3v3h-3zM689 131h3v3h-3zM717 89h3v3h-3zM671 100h3v3h-3zM647 154h3v3h-3zM714 138h3v3h-3zM644 150h3v3h-3zM711 115h3v3h-3zM710 114h3v3h-3zM664 83h3v3h-3zM664 77h3v3h-3zM674 141h3v3h-3zM706 150h3v3h-3zM708 97h3v3h-3zM693 113h3v3h-3zM715 121h3v3h-3zM667 131h3v3h-3zM731 93h3v3h-3zM723 74h3v3h-3zM667 94h3v3h-3zM711 159h3v3h-3zM711 103h3v3h-3zM723 103h3v3h-3zM665 156h3v3h-3zM700 136h3v3h-3zM704 162h3v3h-3zM686 149h3v3h-3zM706 151h3v3h-3zM683 139h3v3h-3zM695 101h3v3h-3zM662 130h3v3h-3zM650 156h3v3h-3zM656 75h3v3h-3zM653 158h3v3h-3zM674 86h3v3h-3zM646 77h3v3h-3zM706 131h3v3h-3zM706 140h3v3h-3zM649 127h3v3h-3zM676 147h3v3h-3zM718 154h3v3h-3zM649 152h3v3h-3zM726 159h3v3h-3zM653 92h3v3h-3zM653 76h3v3h-3zM720 147h3v3h-3zM701 148h3v3h-3zM700 99h3v3h-3zM652 82h3v3h-3zM712 92h3v3h-3zM672 112h3v3h-3zM645 96h3v3h-3zM669 138h3v3h-3zM676 102h3v3h-3zM731 119h3v3h-3zM720 129h3v3h-3zM646 111h3v3h-3zM683 143h3v3h-3zM675 137h3v3h-3zM692 93h3v3h-3zM721 81h3v3h-3zM718 89h3v3h-3zM643 91h3v3h-3zM712 162h3v3h-3zM643 118h3v3h-3zM688 146h3v3h-3zM660 118h3v3h-3zM675 149h3v3h-3zM667 159h3v3h-3zM669 93h3v3h-3zM707 118h3v3h-3zM653 131h3v3h-3zM650 145h3v3h-3zM706 145h3v3h-3zM700 105h3v3h-3zM680 109h3v3h-3zM724 81h3v3h-3zM724 75h3v3h-3zM662 97h3v3h-3zM725 119h3v3h-3zM678 153h3v3h-3zM664 115h3v3h-3zM691 142h3v3h-3zM712 132h3v3h-3zM675 103h3v3h-3zM657 150h3v3h-3zM703 141h3v3h-3zM658 113h3v3h-3zM713 126h3v3h-3zM654 115h3v3h-3zM724 95h3v3h-3zM660 100h3v3h-3zM707 150h3v3h-3zM657 87h3v3h-3zM666 103h3v3h-3zM691 88h3v3h-3zM673 90h3v3h-3zM732 139h3v3h-3zM652 161h3v3h-3zM652 108h3v3h-3zM733 145h3v3h-3zM710 113h3v3h-3zM661 131h3v3h-3zM653 92h3v3h-3zM678 76h3v3h-3zM679 145h3v3h-3zM706 119h3v3h-3zM701 115h3v3h-3zM656 128h3v3h-3zM680 140h3v3h-3zM726 112h3v3h-3zM695 141h3v3h-3zM681 94h3v3h-3zM709 153h3v3h-3zM713 137h3v3h-3zM721 135h3v3h-3zM701 114h3v3h-3zM671 130h3v3h-3zM652 111h3v3h-3zM714 138h3v3h-3zM700 96h3v3h-3zM682 114h3v3h-3zM700 110h3v3h-3zM704 158h3v3h-3zM660 133h3v3h-3zM714 108h3v3h-3zM688 162h3v3h-3zM646 122h3v3h-3zM658 144h3v3h-3zM729 120h3v3h-3zM652 125h3v3h-3zM692 138h3v3h-3zM690 131h3v3h-3zM718 120h3v3h-3zM680 159h3v3h-3zM662 135h3v3h-3zM679 142h3v3h-3zM654 163h3v3h-3zM675 78h3v3h-3zM668 109h3v3h-3zM644 111h3v3h-3zM681 137h3v3h-3zM675 97h3v3h-3zM663 140h3v3h-3zM729 121h3v3h-3zM663 146h3v3h-3zM679 92h3v3h-3zM655 144h3v3h-3zM717 131h3v3h-3zM686 124h3v3h-3zM664 161h3v3h-3zM675 131h3v3h-3zM718 147h3v3h-3zM686 100h3v3h-3zM693 84h3v3h-3zM719 105h3v3h-3zM720 97h3v3h-3zM677 96h3v3h-3zM682 90h3v3h-3zM643 139h3v3h-3zM669 95h3v3h-3zM670 117h3v3h-3zM682 131h3v3h-3zM703 106h3v3h-3zM728 151h3v3h-3zM648 148h3v3h-3zM725 144h3v3h-3zM656 149h3v3h-3zM701 74h3v3h-3zM644 160h3v3h-3zM703 96h3v3h-3zM652 86h3v3h-3zM664 144h3v3h-3zM675 87h3v3h-3zM725 145h3v3h-3zM658 154h3v3h-3zM698 144h3v3h-3zM704 154h3v3h-3zM715 149h3v3h-3zM661 136h3v3h-3zM691 141h3v3h-3zM683 153h3v3h-3zM694 97h3v3h-3zM664 86h3v3h-3zM688 78h3v3h-3zM686 86h3v3h-3zM688 118h3v3h-3zM692 152h3v3h-3zM644 150h3v3h-3zM686 124h3v3h-3zM704 149h3v3h-3zM677 111h3v3h-3zM730 80h3v3h-3zM701 131h3v3h-3zM646 128h3v3h-3zM705 158h3v3h-3zM673 162h3v3h-3zM689 117h3v3h-3zM725 76h3v3h-3zM708 130h3v3h-3zM674 151h3v3h-3zM676 116h3v3h-3zM691 143h3v3h-3zM662 113h3v3h-3zM681 123h3v3h-3zM718 100h3v3h-3zM718 110h3v3h-3zM689 98h3v3h-3zM689 162h3v3h-3zM703 145h3v3h-3zM673 102h3v3h-3zM670 126h3v3h-3zM701 144h3v3h-3zM647 139h3v3h-3zM724 123h3v3h-3zM648 100h3v3h-3zM644 90h3v3h-3zM727 128h3v3h-3zM703 145h3v3h-3zM726 129h3v3h-3zM699 130h3v3h-3zM706 127h3v3h-3zM705 92h3v3h-3zM704 115h3v3h-3zM712 82h3v3h-3zM659 76h3v3h-3zM713 156h3v3h-3zM703 107h3v3h-3zM718 145h3v3h-3zM694 96h3v3h-3zM670 111h3v3h-3zM672 112h3v3h-3zM701 158h3v3h-3zM648 125h3v3h-3zM647 84h3v3h-3zM717 125h3v3h-3zM727 114h3v3h-3zM644 108h3v3h-3zM697 158h3v3h-3zM732 116h3v3h-3zM681 82h3v3h-3zM702 92h3v3h-3zM657 74h3v3h-3zM643 135h3v3h-3zM654 161h3v3h-3zM651 152h3v3h-3zM655 75h3v3h-3zM708 95h3v3h-3zM710 90h3v3h-3zM648 143h3v3h-3zM708 151h3v3h-3zM709 81h3v3h-3zM700 138h3v3h-3zM685 158h3v3h-3zM666 161h3v3h-3zM708 74h3v3h-3zM644 132h3v3h-3zM717 80h3v3h-3zM671 139h3v3h-3zM658 151h3v3h-3zM687 78h3v3h-3zM676 125h3v3h-3zM683 135h3v3h-3zM656 146h3v3h-3zM676 132h3v3h-3zM700 111h3v3h-3zM678 145h3v3h-3zM729 144h3v3h-3zM695 100h3v3h-3zM649 162h3v3h-3zM707 148h3v3h-3zM673 128h3v3h-3zM732 149h3v3h-3zM698 101h3v3h-3zM682 154h3v3h-3zM677 135h3v3h-3zM698 155h3v3h-3zM716 99h3v3h-3zM643 97h3v3h-3zM681 126h3v3h-3zM717 154h3v3h-3zM647 149h3v3h-3zM717 152h3v3h-3zM695 98h3v3h-3zM720 146h3v3h-3zM705 156h3v3h-3zM675 81h3v3h-3zM693 146h3v3h-3zM661 141h3v3h-3zM728 94h3v3h-3zM698 135h3v3h-3zM685 92h3v3h-3zM666 141h3v3h-3zM715 115h3v3h-3zM651 146h3v3h-3zM713 94h3v3h-3zM696 155h3v3h-3zM724 120h3v3h-3zM686 127h3v3h-3zM660 91h3v3h-3zM659 137h3v3h-3zM676 124h3v3h-3zM680 120h3v3h-3zM657 77h3v3h-3zM734 107h3v3h-3zM653 131h3v3h-3zM715 87h3v3h-3zM697 104h3v3h-3zM690 75h3v3h-3zM646 163h3v3h-3zM722 117h3v3h-3zM695 97h3v3h-3zM714 112h3v3h-3zM729 143h3v3h-3zM718 161h3v3h-3zM666 76h3v3h-3zM661 89h3v3h-3zM651 78h3v3h-3zM694 152h3v3h-3zM685 159h3v3h-3zM726 79h3v3h-3zM697 109h3v3h-3zM654 160h3v3h-3zM666 124h3v3h-3zM701 160h3v3h-3zM704 109h3v3h-3zM684 88h3v3h-3zM731 163h3v3h-3zM663 77h3v3h-3zM666 105h3v3h-3zM725 155h3v3h-3zM719 77h3v3h-3zM715 138h3v3h-3zM702 163h3v3h-3zM648 86h3v3h-3zM712 158h3v3h-3zM705 100h3v3h-3zM697 142h3v3h-3zM653 102h3v3h-3zM666 84h3v3h-3zM687 88h3v3h-3zM665 86h3v3h-3zM705 74h3v3h-3zM708 91h3v3h-3zM646 157h3v3h-3zM663 158h3v3h-3zM722 154h3v3h-3zM656 114h3v3h-3zM652 158h3v3h-3zM720 130h3v3h-3zM684 104h3v3h-3zM718 116h3v3h-3zM700 86h3v3h-3zM663 78h3v3h-3zM708 123h3v3h-3zM656 152h3v3h-3zM667 110h3v3h-3zM657 98h3v3h-3zM719 103h3v3h-3zM658 118h3v3h-3zM672 155h3v3h-3zM653 162h3v3h-3zM648 154h3v3h-3zM704 92h3v3h-3zM686 99h3v3h-3zM666 91h3v3h-3zM676 163h3v3h-3zM734 157h3v3h-3zM652 99h3v3h-3zM725 78h3v3h-3zM709 100h3v3h-3zM732 74h3v3h-3zM716 104h3v3h-3zM656 73h3v3h-3zM719 121h3v3h-3zM660 113h3v3h-3zM726 93h3v3h-3zM695 86h3v3h-3zM659 143h3v3h-3zM708 91h3v3h-3zM650 81h3v3h-3zM698 118h3v3h-3zM668 92h3v3h-3zM699 137h3v3h-3zM717 126h3v3h-3zM661 79h3v3h-3zM710 110h3v3h-3zM709 78h3v3h-3zM717 104h3v3h-3zM720 152h3v3h-3zM688 74h3v3h-3zM726 116h3v3h-3zM722 97h3v3h-3zM660 149h3v3h-3zM676 88h3v3h-3zM677 127h3v3h-3zM643 120h3v3h-3zM684 120h3v3h-3zM654 138h3v3h-3zM717 152h3v3h-3zM672 138h3v3h-3zM678 141h3v3h-3zM649 152h3v3h-3zM730 118h3v3h-3zM690 121h3v3h-3zM692 75h3v3h-3zM731 93h3v3h-3zM660 82h3v3h-3zM666 147h3v3h-3zM646 82h3v3h-3zM707 91h3v3h-3zM645 128h3v3h-3zM695 121h3v3h-3zM707 82h3v3h-3zM722 138h3v3h-3zM647 84h3v3h-3zM688 119h3v3h-3zM668 84h3v3h-3zM680 85h3v3h-3zM697 151h3v3h-3zM656 125h3v3h-3zM711 88h3v3h-3zM718 158h3v3h-3zM678 111h3v3h-3zM719 121h3v3h-3zM679 159h3v3h-3zM714 104h3v3h-3zM665 103h3v3h-3zM683 162h3v3h-3zM716 156h3v3h-3zM717 150h3v3h-3zM648 120h3v3h-3zM730 158h3v3h-3zM666 111h3v3h-3zM701 106h3v3h-3zM691 79h3v3h-3zM682 119h3v3h-3zM645 86h3v3h-3zM731 144h3v3h-3zM728 131h3v3h-3zM717 153h3v3h-3zM724 76h3v3h-3zM701 97h3v3h-3zM705 98h3v3h-3zM692 157h3v3h-3zM700 96h3v3h-3zM690 112h3v3h-3zM730 99h3v3h-3zM671 132h3v3h-3zM654 127h3v3h-3zM730 120h3v3h-3zM667 115h3v3h-3zM692 87h3v3h-3zM654 85h3v3h-3zM670 110h3v3h-3zM669 95h3v3h-3zM651 123h3v3h-3zM719 129h3v3h-3zM695 132h3v3h-3zM661 138h3v3h-3zM685 123h3v3h-3zM699 116h3v3h-3zM671 95h3v3h-3zM663 120h3v3h-3zM678 126h3v3h-3zM644 105h3v3h-3zM721 95h3v3h-3zM694 118h3v3h-3zM669 163h3v3h-3zM670 143h3v3h-3zM657 79h3v3h-3zM722 113h3v3h-3zM649 108h3v3h-3zM683 140h3v3h-3zM653 93h3v3h-3zM730 140h3v3h-3zM657 104h3v3h-3zM675 134h3v3h-3zM699 150h3v3h-3zM718 120h3v3h-3zM710 141h3v3h-3zM712 116h3v3h-3zM714 137h3v3h-3zM726 85h3v3h-3zM722 73h3v3h-3zM713 126h3v3h-3zM688 161h3v3h-3zM695 111h3v3h-3zM714 152h3v3h-3zM698 108h3v3h-3zM684 115h3v3h-3zM709 100h3v3h-3zM679 124h3v3h-3zM678 102h3v3h-3zM715 150h3v3h-3zM688 113h3v3h-3zM660 101h3v3h-3zM656 125h3v3h-3zM696 81h3v3h-3zM727 102h3v3h-3zM720 149h3v3h-3zM730 92h3v3h-3zM682 156h3v3h-3zM644 77h3v3h-3zM694 118h3v3h-3zM727 143h3v3h-3zM692 164h3v3h-3zM690 120h3v3h-3zM705 108h3v3h-3zM676 127h3v3h-3zM675 159h3v3h-3zM705 121h3v3h-3zM652 107h3v3h-3zM679 124h3v3h-3zM695 153h3v3h-3zM731 117h3v3h-3zM683 130h3v3h-3zM734 104h3v3h-3zM691 147h3v3h-3zM659 102h3v3h-3zM732 148h3v3h-3zM690 83h3v3h-3zM724 136h3v3h-3zM718 163h3v3h-3zM724 111h3v3h-3zM657 99h3v3h-3zM690 119h3v3h-3zM660 90h3v3h-3zM700 128h3v3h-3zM675 163h3v3h-3zM701 77h3v3h-3zM680 145h3v3h-3zM671 136h3v3h-3zM643 101h3v3h-3zM720 126h3v3h-3zM704 91h3v3h-3zM688 123h3v3h-3zM667 132h3v3h-3zM691 164h3v3h-3zM695 110h3v3h-3zM654 87h3v3h-3zM712 83h3v3h-3zM652 89h3v3h-3zM691 148h3v3h-3zM699 146h3v3h-3zM649 74h3v3h-3zM713 102h3v3h-3zM708 105h3v3h-3zM658 97h3v3h-3zM652 155h3v3h-3zM696 105h3v3h-3zM684 108h3v3h-3zM648 154h3v3h-3zM696 160h3v3h-3zM683 129h3v3h-3zM666 77h3v3h-3zM728 151h3v3h-3zM672 155h3v3h-3zM717 101h3v3h-3zM698 160h3v3h-3zM688 159h3v3h-3zM665 108h3v3h-3zM708 93h3v3h-3zM671 153h3v3h-3zM687 145h3v3h-3zM665 89h3v3h-3zM676 90h3v3h-3zM731 99h3v3h-3zM694 83h3v3h-3zM692 108h3v3h-3zM680 79h3v3h-3zM654 148h3v3h-3zM675 95h3v3h-3zM660 99h3v3h-3zM665 76h3v3h-3zM703 104h3v3h-3zM657 137h3v3h-3zM651 98h3v3h-3zM719 85h3v3h-3zM683 149h3v3h-3zM716 87h3v3h-3zM675 139h3v3h-3zM677 160h3v3h-3zM662 160h3v3h-3zM689 94h3v3h-3zM684 85h3v3h-3zM707 97h3v3h-3zM725 126h3v3h-3zM676 95h3v3h-3zM698 92h3v3h-3zM722 84h3v3h-3zM690 122h3v3h-3zM668 143h3v3h-3zM678 133h3v3h-3zM695 101h3v3h-3zM678 81h3v3h-3zM659 150h3v3h-3zM672 133h3v3h-3zM653 124h3v3h-3zM676 119h3v3h-3zM670 79h3v3h-3zM671 94h3v3h-3zM654 138h3v3h-3zM669 110h3v3h-3zM726 144h3v3h-3zM723 151h3v3h-3zM655 98h3v3h-3zM646 135h3v3h-3zM703 105h3v3h-3zM681 133h3v3h-3zM707 96h3v3h-3zM720 105h3v3h-3zM700 90h3v3h-3zM653 156h3v3h-3zM710 138h3v3h-3zM647 77h3v3h-3zM658 91h3v3h-3zM671 108h3v3h-3zM647 101h3v3h-3zM701 89h3v3h-3zM719 125h3v3h-3zM708 96h3v3h-3zM683 135h3v3h-3zM675 73h3v3h-3zM719 144h3v3h-3zM669 77h3v3h-3zM721 128h3v3h-3zM647 95h3v3h-3zM653 145h3v3h-3zM662 156h3v3h-3zM711 81h3v3h-3zM706 109h3v3h-3zM711 148h3v3h-3zM669 81h3v3h-3zM729 112h3v3h-3zM728 136h3v3h-3zM710 149h3v3h-3zM700 114h3v3h-3zM648 137h3v3h-3zM682 120h3v3h-3zM727 85h3v3h-3zM712 77h3v3h-3zM707 146h3v3h-3zM667 123h3v3h-3zM731 131h3v3h-3zM692 96h3v3h-3zM648 106h3v3h-3zM680 91h3v3h-3zM671 85h3v3h-3zM707 134h3v3h-3zM665 95h3v3h-3zM690 113h3v3h-3zM728 105h3v3h-3zM670 154h3v3h-3zM656 124h3v3h-3zM673 147h3v3h-3zM693 142h3v3h-3zM658 134h3v3h-3zM697 115h3v3h-3zM713 149h3v3h-3zM653 99h3v3h-3zM676 92h3v3h-3zM648 99h3v3h-3zM661 137h3v3h-3zM684 83h3v3h-3zM673 116h3v3h-3zM676 88h3v3h-3zM650 74h3v3h-3zM733 141h3v3h-3zM651 138h3v3h-3zM732 124h3v3h-3zM653 117h3v3h-3zM683 90h3v3h-3zM692 74h3v3h-3zM727 132h3v3h-3zM700 158h3v3h-3zM702 96h3v3h-3zM665 86h3v3h-3zM646 143h3v3h-3zM719 100h3v3h-3zM660 131h3v3h-3zM720 157h3v3h-3zM658 144h3v3h-3zM719 141h3v3h-3zM673 90h3v3h-3zM718 102h3v3h-3zM677 123h3v3h-3zM677 149h3v3h-3zM665 77h3v3h-3zM695 130h3v3h-3zM718 137h3v3h-3zM725 159h3v3h-3zM688 118h3v3h-3zM657 100h3v3h-3zM696 80h3v3h-3zM706 88h3v3h-3zM683 161h3v3h-3zM651 77h3v3h-3zM683 90h3v3h-3zM709 73h3v3h-3zM720 151h3v3h-3zM715 112h3v3h-3zM669 133h3v3h-3zM690 111h3v3h-3zM674 113h3v3h-3zM704 148h3v3h-3zM725 88h3v3h-3zM670 113h3v3h-3zM694 105h3v3h-3zM661 81h3v3h-3zM672 115h3v3h-3zM731 156h3v3h-3zM722 162h3v3h-3zM731 129h3v3h-3zM717 78h3v3h-3zM705 128h3v3h-3zM670 125h3v3h-3zM730 117h3v3h-3zM702 100h3v3h-3zM674 154h3v3h-3zM646 90h3v3h-3zM705 114h3v3h-3zM651 133h3v3h-3zM677 126h3v3h-3zM681 121h3v3h-3zM694 109h3v3h-3zM653 89h3v3h-3zM724 123h3v3h-3zM653 151h3v3h-3zM666 82h3v3h-3zM691 96h3v3h-3zM688 123h3v3h-3zM664 125h3v3h-3zM653 120h3v3h-3zM697 80h3v3h-3zM680 80h3v3h-3zM683 152h3v3h-3zM693 138h3v3h-3zM712 83h3v3h-3zM733 139h3v3h-3zM652 149h3v3h-3zM679 89h3v3h-3zM730 124h3v3h-3zM714 85h3v3h-3zM714 78h3v3h-3zM665 107h3v3h-3zM644 127h3v3h-3zM662 100h3v3h-3zM707 112h3v3h-3zM724 130h3v3h-3zM722 124h3v3h-3zM726 152h3v3h-3zM658 141h3v3h-3zM674 142h3v3h-3zM705 148h3v3h-3zM654 107h3v3h-3zM710 159h3v3h-3zM709 77h3v3h-3zM698 82h3v3h-3zM693 146h3v3h-3zM653 157h3v3h-3zM704 96h3v3h-3zM661 114h3v3h-3zM719 126h3v3h-3zM653 75h3v3h-3zM653 146h3v3h-3zM660 123h3v3h-3zM669 136h3v3h-3zM678 86h3v3h-3zM723 122h3v3h-3zM706 147h3v3h-3zM729 74h3v3h-3zM674 87h3v3h-3zM689 152h3v3h-3zM716 76h3v3h-3zM660 147h3v3h-3zM705 109h3v3h-3z" class="f-noise"/><text x="690.0" y="190.0" class="t" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">T</tspan> 純雜訊</text><line x1="40.0" y1="42.0" x2="720.0" y2="42.0" class="ln thick blue-s" marker-end="url(#ar)"/><text x="380.0" y="28.0" class="t" text-anchor="middle">Forward Process：一步步「加」雜訊（固定規則，不用學）</text><line x1="720.0" y1="212.0" x2="40.0" y2="212.0" class="ln thick orange-s" marker-end="url(#ar)"/><text x="380.0" y="238.0" class="t" text-anchor="middle">Reverse Process：Noise Predictor 一步步「猜雜訊 → 減掉」（要訓練的就是它）</text></svg></div>
-
-<details open id="d-process"><summary>(a) Forward 與 Reverse Process 在做什麼？（4 分）</summary>
-<div class="box memo"><b>背這段</b>
-<b>Forward：</b>對原圖逐步加入高斯雜訊（t = 0 → T），越接近 T 越像純常態分布雜訊。<br>
-<b>Reverse：</b>把雜訊圖和步數 t 輸入 Noise Predictor，預測出雜訊並減掉，得到第 t−1 步的圖，重複到 t = 0。</div></details>
-
-<details open><summary>(b) Diffusion 和 GAN 共通的學習準則？（2 分）</summary>
-<div class="box memo"><b>背這段</b>兩者都是在學一個轉換函數，把<b>常態（高斯）分布的雜訊</b>對應到<b>真實資料分布</b>。</div></details>
-
-<details open><summary>(c) 訓練好後怎麼生成影像？（3 分）</summary>
-<div class="box memo"><b>背這段</b>隨機抽一張高斯雜訊當作 x<sub>T</sub> → 用 Noise Predictor 預測雜訊 → 減掉 → 反覆 T 次 → 得到生成影像 x<sub>0</sub>。</div></details>
-
-<details open><summary>(d) 設計「喊一句話就生圖」的機器（3 分）</summary>
-<div class="fig" style="--fw:780px"><svg viewBox="0 0 780 250" role="img" aria-label="語音指令生成圖片的擴散模型設計"><rect x="10" y="20" width="130" height="50" rx="8" class="bx"/><text x="75.0" y="50.0" class="t" text-anchor="middle">🎤 使用者喊話</text><rect x="180" y="20" width="150" height="50" rx="8" class="bx green"/><text x="255.0" y="50.0" class="t" text-anchor="middle">語音／文字 Encoder</text><rect x="370" y="20" width="110" height="50" rx="8" class="bx"/><text x="425.0" y="50.0" class="t" text-anchor="middle">條件向量 c</text><rect x="370" y="120" width="110" height="50" rx="8" class="bx"/><text x="425.0" y="150.0" class="t" text-anchor="middle">雜訊圖＋步數 t</text><rect x="520" y="95" width="130" height="100" rx="8" class="bx blue"/><text x="585.0" y="141.0" class="t" text-anchor="middle">Noise</text><text x="585.0" y="159.0" class="ts" text-anchor="middle">Predictor</text><rect x="690" y="120" width="80" height="50" rx="8" class="bx"/><text x="730.0" y="150.0" class="t" text-anchor="middle">新圖片</text><line x1="140.0" y1="45.0" x2="176.0" y2="45.0" class="ln" marker-end="url(#ar)"/><line x1="330.0" y1="45.0" x2="366.0" y2="45.0" class="ln" marker-end="url(#ar)"/><path d="M480 45 H585 V91" class="ln" marker-end="url(#ar)"/><line x1="480.0" y1="145.0" x2="516.0" y2="145.0" class="ln" marker-end="url(#ar)"/><line x1="650.0" y1="145.0" x2="686.0" y2="145.0" class="ln" marker-end="url(#ar)"/><path d="M585 195 V220 H425 V174" class="ln dash" marker-end="url(#ar)"/><text x="505.0" y="240.0" class="ts" text-anchor="middle">重複 T 次</text></svg></div>
-<div class="box memo"><b>背這段</b>麥克風收音 → 用 Encoder 把語音（或轉成的文字）變成向量 → 把這個向量當作<b>條件（condition）</b>和雜訊圖、步數 t 一起輸入 Noise Predictor → 逐步去噪生成符合描述的圖片。</div></details>
-
-<details open><summary>(e) 為什麼 Diffusion 比 GAN 容易訓練？（2 分）</summary>
-<div class="box memo"><b>背這段</b>Diffusion <b>只需訓練一個網路</b>（Noise Predictor，常用 U-Net）；GAN 要同時訓練<b>兩個</b>互相對抗的網路，容易不穩定。另外 Diffusion 把生成拆成很多小步，每步只要猜雜訊，比一步到位簡單。</div>
-<p>解答強調的得分點：<b>GAN 要兩個模型，Diffusion 只要一個。</b></p></details>
-
-<h3 id="d-principle">2024 考法：生成模型的原理 <span class="badge yr">24・9分</span></h3>
-<div class="box memo"><b>背這段</b>
-<b>為什麼生成模型都在學「高斯分布 → 資料分布」的轉換？</b>若把每一種可能的輸出當成一個類別，output space 太大，很多類別根本沒有訓練資料。改學分布之間的轉換，就能掌握資料的分布，生成沒看過的樣本。<br>
-<b>GAN 怎麼做到：</b>G 把隨機雜訊轉成資料，D 分辨真假；對抗訓練讓 G 的輸出分布越來越接近真實分布。<br>
-<b>Diffusion 怎麼做到：</b>Forward 把資料變成高斯雜訊，Reverse 用 Noise Predictor 一步步把雜訊變回資料。</div>
-
-<h3 id="d-vs">GAN vs Diffusion 一表比較 <span class="badge b2">常考</span></h3>
-<div class="tablewrap"><table>
-<tr><th></th><th>GAN</th><th>Diffusion</th></tr>
-<tr><td>要訓練的網路</td><td>2 個（G 和 D）</td><td>1 個（Noise Predictor）</td></tr>
-<tr><td>生成方式</td><td>一步到位（快）</td><td>多步去噪（慢）</td></tr>
-<tr><td>訓練穩定度</td><td>不穩定、會 mode collapse</td><td>較穩定</td></tr>
-<tr><td>共通點</td><td colspan="2">都是高斯分布 → 資料分布</td></tr>
-</table></div>
-
-<h3 id="d-metrics">簡單公式與指標（有背有加分，背不起來可放棄）</h3>
-<div class="formula">x<sub>t</sub> = √ᾱ<sub>t</sub> · x<sub>0</sub> ＋ √(1 − ᾱ<sub>t</sub>) · ε　（從原圖一步算出第 t 步雜訊圖）</div>
-<ul>
-<li>α<sub>t</sub> = 1 − β<sub>t</sub>，ᾱ<sub>t</sub> = α<sub>1</sub>α<sub>2</sub>…α<sub>t</sub>；β 由 0.0001 線性增加到 0.02。</li>
-<li>訓練目標：讓 ‖ε − ε<sub>θ</sub>(x<sub>t</sub>, t)‖² 越小越好（真正加的雜訊 vs 模型猜的雜訊）。所有步數共用同一個模型。</li>
-<li><b>FID：越小越好</b>（生成圖和真圖的特徵分布距離）。<b>CLIP Score：越大越好</b>（圖和文字描述有多符合）。</li>
-<li>應用：inpainting（補圖）、outpainting（往外擴圖）、文字生圖／影片。</li>
-<li>那條很長的取樣公式可以放棄。</li>
-</ul>
-
-
-<h2 id="schedule">線性排程與步數 t <span class="badge b2">常考</span></h2>
-<p>每一步加多少雜訊由 β<sub>t</sub> 控制，從 0.0001 <b>線性增加</b>到 0.02：一開始加一點點，後面加得多。</p>
-<div class="tablewrap"><table>
-<tr><th class="n">步數</th><th>影像狀態</th></tr>
-<tr><td class="n">t = 0</td><td>乾淨原圖</td></tr>
-<tr><td class="n">t 中間</td><td>部分雜訊，還看得出輪廓</td></tr>
-<tr><td class="n">t = T</td><td>幾乎是純雜訊</td></tr>
-</table></div>
-<div class="box memo"><b>為何要把 t 輸入模型</b>所有步驟共用<b>同一個</b>網路；t 告訴它「現在雜訊有多重」，才知道該減掉多少。</div>
-
-<h2 id="ddpm">DDPM：訓練 vs 取樣（生成）<span class="badge b2">常考</span></h2>
-<div class="tablewrap"><table>
-<tr><th>訓練（學猜雜訊）</th><th>取樣（生成圖）</th></tr>
-<tr><td>1. 拿一張乾淨圖 x<sub>0</sub><br>2. <b>隨機抽</b>步數 t 和雜訊 ε<br>3. 一步合成雜訊圖 x<sub>t</sub><br>4. 模型猜 ε，最小化 ‖ε − ε<sub>θ</sub>(x<sub>t</sub>, t)‖²</td>
-<td>1. 抽一張純雜訊 x<sub>T</sub><br>2. 從 t = T <b>一步步</b>做到 1<br>3. 每步：猜雜訊 → 減掉 →（t &gt; 1 時）再加一點點隨機雜訊<br>4. 得到 x<sub>0</sub></td></tr>
-</table></div>
-
-<h2 id="t2i">文字指令和步數怎麼一起引導？</h2>
-<p>每一步的輸入＝（目前的雜訊圖、步數 t、文字向量）。文字決定<b>往哪種圖走</b>，t 決定<b>目前要去掉多少雜訊</b>。</p>
-
-<h2 id="why-both">為什麼 FID 和 CLIP 兩個都要？</h2>
-<div class="box memo"><b>背這段</b><b>FID</b> 只看生成圖的分布像不像真圖，不管有沒有照文字做。<b>CLIP Score</b> 只看圖和文字合不合，不保證畫質逼真。</div>
-<p>例：你要貓，它給很逼真的狗 → FID 好、CLIP 差。給一隻歪歪的塗鴉貓 → CLIP 不錯、FID 差。</p>
-
-<h2 id="demo">應用 Demo</h2>
-<div class="tablewrap"><table>
-<tr><th>應用</th><th>做什麼</th></tr>
-<tr><td>塗鴉生圖</td><td>隨手畫＋提示詞 → 寫實作品</td></tr>
-<tr><td>Outpainting 繪圖擴張</td><td>把圖往外延伸</td></tr>
-<tr><td>Inpainting 物件替換</td><td>移除或換掉圖中物件</td></tr>
-<tr><td>風格生成</td><td>提示詞＋風格標籤</td></tr>
-<tr><td>生成影片</td><td>混合兩個以上的提示詞做成影片</td></tr>
-</table></div>
-
-<h2 id="think">老師的思考題</h2>
-<details><summary>為什麼要分很多步去噪，而不是一步生成？</summary><p>一步把雜訊變成圖太難。拆成許多「去掉一點雜訊」的小任務，每步都有明確答案（剛加進去的雜訊），訓練穩定、品質好。</p></details>
-<details><summary>為什麼只訓練一個去噪網路就能避開 GAN 的不穩定？</summary><p>沒有兩個網路互相對抗，目標是固定的 MSE；GAN 的目標會隨對手改變。</p></details>
-<details><summary>文字 Prompt 如何和時間步結合？怎麼客觀評估？</summary><p>文字向量與 t 一起當 Noise Predictor 的條件。用 FID（越小越好）評真實度、CLIP Score（越大越好）評語意吻合。</p></details>
-
-<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 15 章了」，就會照上面的清單出題考你。</div>
+<div id="pages"></div>
+<div class="pager"><button id="prev">← 上一頁</button><button id="next" class="primary">下一頁 →</button></div>
 </main>
+</div>
+<script type="application/json" id="data">{"title": "第15章 擴散模型 Diffusion", "key": "ml-ch15", "pages": [{"id": "p0", "title": "它在做什麼", "html": "<h2>擴散模型：撒沙再撥沙<\/h2><div class=\"scroll\"><table><tr><th>過程<\/th><th>做什麼<\/th><\/tr><tr><td>前向 Forward<\/td><td>一步步把圖<mark>加雜訊<\/mark>，直到變成純雜訊（固定規則，不用學）<\/td><\/tr><tr><td>反向 Reverse<\/td><td>模型<mark>猜雜訊、減掉<\/mark>，一步步還原成圖<\/td><\/tr><\/table><\/div><div class=\"scroll\"><table><tr><th><\/th><th>訓練時<\/th><th>生成時<\/th><\/tr><tr><td>起點<\/td><td>乾淨圖＋隨機加雜訊<\/td><td>一張純雜訊<\/td><\/tr><tr><td>模型做什麼<\/td><td>學「猜出加了多少雜訊」<\/td><td>一步步去雜訊<\/td><\/tr><\/table><\/div><div class=\"note\"><strong>兩個常見問法<\/strong><b>步數 t 為何要告訴模型？<\/b>所有步驟共用一個網路，它要知道現在雜訊多重。<br><b>為何比一步生成好？<\/b>拆成很多小任務，比較好學。<\/div><p><a href=\"00_開始.html\">← 回章節目錄<\/a><\/p>"}, {"id": "p1", "title": "應用與評分", "html": "<h2>情境與評分<\/h2><div class=\"scroll\"><table><tr><th>情境<\/th><th>叫什麼<\/th><\/tr><tr><td>打一句話生圖<\/td><td>Text-to-Image（文字轉向量當條件）<\/td><\/tr><tr><td>把圖往外延伸<\/td><td><mark>Outpainting<\/mark><\/td><\/tr><tr><td>塗掉或換掉圖中物件<\/td><td><mark>Inpainting<\/mark><\/td><\/tr><tr><td>隨手塗鴉變寫實圖<\/td><td>塗鴉生圖<\/td><\/tr><tr><td>套用某種畫風<\/td><td>風格生成<\/td><\/tr><\/table><\/div><div class=\"scroll\"><table><tr><th>指標<\/th><th>問什麼<\/th><th>好的方向<\/th><\/tr><tr><td><mark>FID<\/mark><\/td><td>像不像真的圖<\/td><td>越<b>小<\/b>越好<\/td><\/tr><tr><td><mark>CLIP Score<\/mark><\/td><td>圖和文字合不合<\/td><td>越<b>大<\/b>越好<\/td><\/tr><\/table><\/div><div class=\"note trap\"><strong>為何兩個都要<\/strong>要貓卻生出很逼真的狗：FID 好、CLIP 差。<\/div><p><a href=\"00_開始.html\">← 回章節目錄<\/a><\/p>"}], "exam": {"pass": 70, "questions": [{"id": "Q1", "type": "choice", "points": 10, "text": "照片右邊有路人，想塗掉並自動補上背景。用哪個功能？", "options": ["CycleGAN", "Text-to-Image", "Inpainting", "Outpainting"], "answer": 2, "why": ""}, {"id": "Q2", "type": "choice", "points": 10, "text": "直式照片想變成寬螢幕，左右要「長出」畫面。用？", "options": ["Auto-encoder 降維", "超解析度", "Outpainting", "Inpainting"], "answer": 2, "why": ""}, {"id": "Q3", "type": "choice", "points": 10, "text": "擴散模型訓練時，網路主要在學什麼？", "options": ["分辨真圖假圖", "壓縮成低維 code", "把圖片分類", "預測加進去的雜訊"], "answer": 3, "why": ""}, {"id": "Q4", "type": "choice", "points": 10, "text": "生成的圖很逼真，但和使用者打的文字完全無關。哪個指標會抓出來？", "options": ["FID", "訓練誤差", "CLIP Score", "Gini"], "answer": 2, "why": "CLIP 看圖文是否相符。"}, {"id": "Q5", "type": "choice", "points": 10, "text": "兩個模型比「哪個生的圖更像真實照片」，看什麼？", "options": ["FID 較小者", "參數較少者", "FID 較大者", "CLIP 較小者"], "answer": 0, "why": ""}, {"id": "Q6", "type": "choice", "points": 10, "text": "描述：「從一張雜訊開始，經過很多步慢慢變清楚」。這是用什麼方法？", "options": ["擴散模型", "SVM", "GAN", "決策樹"], "answer": 0, "why": "多步去噪是特徵。"}, {"id": "Q7", "type": "tf", "points": 10, "text": "擴散模型需要生成器和判別器互相對抗。", "answer": false, "why": "只訓練一個去噪網路。"}, {"id": "Q8", "type": "tf", "points": 10, "text": "Noise Predictor 需要知道目前是第幾步 t。", "answer": true, "why": "雜訊多寡不同。"}, {"id": "Q9", "type": "essay", "points": 20, "text": "用自己的話說明：使用者輸入一句話，擴散模型怎麼生出圖？", "answer": "文字轉成向量當條件；從純雜訊開始；每步把雜訊圖、步數 t、文字向量給模型猜雜訊並減掉；重複到清楚。", "why": ""}]}}</script>
 <script>
-function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
-window.addEventListener('beforeprint',function(){allQ(true)});
-</script>
-<script>
-(function(){var r=document.documentElement,b=document.createElement('button');
-b.type='button';b.id='themeBtn';
-function label(){b.textContent=r.getAttribute('data-theme')==='dark'?'☀️ 淺色':'🌙 深色'}
-b.onclick=function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}label()};
-label();document.body.appendChild(b)})();
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const KEY = D.key;
+
+/* ---------- pages ---------- */
+const extra = [];
+if (D.tf?.length) extra.push({id:"tfq", title:"是非練習", html:'<h2>是非練習（即時對答）</h2><p id="tfscore">已答 0 題。</p><div id="tflist"></div>'});
+if (D.cards?.length) extra.push({id:"cards", title:"名詞卡", html:'<h2>名詞卡</h2><p>先自己講一次意思，再點開。</p><div class="row"><button id="flipall">全部翻開／蓋上</button></div><div class="cards" id="deck"></div>'});
+if (D.exam) extra.push({id:"exam", title:"本章小考", html:'<h2>本章小考</h2><p id="examinfo"></p><div id="qs"></div><div id="result" aria-live="polite"></div><div class="row"><button id="submit" class="primary">交卷</button><button id="retry" hidden>清除並重考</button><button id="copy" hidden>複製我的作答</button></div><textarea id="dump" hidden readonly aria-label="作答內容"></textarea>'});
+$("#pages").innerHTML = [...D.pages, ...extra].map(p => `<section class="page" id="${p.id}" data-title="${p.title}">${p.html}</section>`).join("");
+
+/* ---------- true / false ---------- */
+let tfDone = 0, tfRight = 0;
+(D.tf || []).forEach(([text, ans, why], i) => {
+  const d = document.createElement("div");
+  d.className = "tfq";
+  d.innerHTML = `<p><b>${i+1}.</b> ${text}</p><div class="row"><button data-v="1">○ 正確</button><button data-v="0">✕ 錯誤</button></div><div class="fb" hidden></div>`;
+  $$("button", d).forEach(b => b.onclick = () => {
+    const ok = (b.dataset.v === "1") === ans, fb = $(".fb", d);
+    fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "no");
+    fb.textContent = (ok ? "✓ 答對。" : "✗ 答錯，答案是" + (ans ? "正確。" : "錯誤。")) + why;
+    $$("button", d).forEach(x => x.disabled = true);
+    tfDone++; tfRight += ok;
+    $("#tfscore").textContent = `已答 ${tfDone} 題，答對 ${tfRight} 題。`;
+  });
+  $("#tflist").append(d);
+});
+
+/* ---------- flash cards ---------- */
+(D.cards || []).forEach(([t, def]) => {
+  const b = document.createElement("button");
+  b.innerHTML = `<b>${t}</b><span>${def}</span>`;
+  b.onclick = () => b.classList.toggle("open");
+  $("#deck").append(b);
+});
+if (D.cards?.length) $("#flipall").onclick = () => { const all = $$("#deck button"), open = all.some(b => !b.classList.contains("open")); all.forEach(b => b.classList.toggle("open", open)); };
+
+/* ---------- exam ---------- */
+let ans = {}, done = false, armed = false;
+function initExam(){
+  const Q = D.exam.questions;
+  const total = Q.filter(q => !q.bonus).reduce((s, q) => s + q.points, 0);
+  const bonus = Q.filter(q => q.bonus).reduce((s, q) => s + q.points, 0);
+  const auto = Q.filter(q => q.type === "tf" || q.type === "choice").reduce((s, q) => s + q.points, 0);
+  $("#examinfo").textContent = `滿分 ${total}${bonus ? "＋加分 " + bonus : ""}，${D.exam.pass} 分過關。不要翻回前面。選擇、是非交卷立刻批改；簡答請複製作答貼給教練。`;
+  let section = "";
+  $("#qs").innerHTML = Q.map(q => {
+    let head = "";
+    if (q.section && q.section !== section) head = `<h3>${section = q.section}</h3>`;
+    const body = q.type === "choice" ? q.options.map((o,i) => `<label><input type="radio" name="${q.id}" value="${i}"> (${"ABCD"[i]}) ${o}</label>`).join("")
+      : q.type === "tf"
+      ? `<label><input type="radio" name="${q.id}" value="true"> ○ 正確</label><label><input type="radio" name="${q.id}" value="false"> ✕ 錯誤</label>`
+      : q.type === "blank" ? `<input type="text" name="${q.id}" aria-label="${q.id} 作答">`
+      : `<textarea name="${q.id}" aria-label="${q.id} 作答"></textarea>`;
+    return `${head}<div class="q" data-q="${q.id}"><p><b>${q.id}.</b> ${q.text} <span class="tag">${q.points} 分</span></p>${q.figure || ""}${body}<div class="fb" hidden></div></div>`;
+  }).join("");
+  $("#qs").addEventListener("input", e => {
+    ans[e.target.name] = e.target.value; armed = false;
+    try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch {}
+  });
+  $("#submit").onclick = async () => {
+    const blank = Q.filter(q => !(ans[q.id] || "").trim()).length;
+    const out = $("#result");
+    if (blank && !armed){ armed = true; out.textContent = `還有 ${blank} 題沒有作答。要直接交卷，請再按一次「交卷」。`; return; }
+    done = true;
+    let score = 0; const wrong = [];
+    Q.forEach(q => {
+      const fb = $(`[data-q="${q.id}"] .fb`); fb.hidden = false;
+      if (q.type !== "tf" && q.type !== "choice"){ fb.className = "fb"; fb.textContent = "等教練批改。參考：" + q.answer; return; }
+      const ok = ans[q.id] === String(q.answer);
+      if (ok) score += q.points; else wrong.push(q.id);
+      fb.className = "fb " + (ok ? "ok" : "no");
+      fb.textContent = (ok ? "✓ 答對。" : "✗ 答錯，答案是" + (q.type === "choice" ? "(" + "ABCD"[q.answer] + ")。" : q.answer ? "正確。" : "錯誤。")) + (q.why || "");
+    });
+    $$("#qs input, #qs textarea").forEach(e => e.disabled = true);
+    $("#submit").hidden = true; $("#retry").hidden = false;
+    const head = `選擇與是非得分 ${score} / ${auto}。簡答請按「複製我的作答」貼回對話。`;
+    $("#copy").hidden = false;
+    out.textContent = head + " 儲存中…";
+    const rec = {chapter:KEY, submittedAt:new Date().toISOString(), objectiveScore:score, wrong, answers:ans};
+    $("#dump").value = JSON.stringify(rec);
+    try {
+      await save(rec);
+      if (done) out.textContent = head + " 作答已存好，回到對話輸入「交卷了」即可。";
+    } catch {
+      if (!done) return;
+      out.textContent = head;
+      $("#copy").hidden = false;
+    }
+  };
+  $("#copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("#dump").value); $("#copy").textContent = "已複製"; }
+    catch { $("#dump").hidden = false; $("#dump").select(); }
+  };
+  $("#retry").onclick = () => {
+    ans = {}; done = false; armed = false;
+    try { localStorage.removeItem(KEY); } catch {}
+    restore();
+    $$("#qs input, #qs textarea").forEach(e => e.disabled = false);
+    $$("#qs .fb").forEach(f => f.hidden = true);
+    $("#result").textContent = ""; $("#submit").hidden = false;
+    $("#retry").hidden = $("#copy").hidden = $("#dump").hidden = true;
+  };
+}
+async function save(rec){
+  const late = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000));
+  const db = window.claude?.use ? await Promise.race([window.claude.use("db"), late]) : null;
+  if (!db) throw new Error("unavailable");
+  await Promise.race([db.doc("attempts/" + KEY + "-" + Date.now()).set(rec), late]);
+}
+function restore(){
+  $$("#qs input, #qs textarea").forEach(e => {
+    const v = ans[e.name];
+    if (e.type === "radio") e.checked = v === e.value; else e.value = v || "";
+  });
+}
+if (D.exam) initExam();
+
+/* ---------- navigation ---------- */
+const pages = $$(".page");
+$("#toc").innerHTML = pages.map((p,i) => `<a href="#${p.id}">${i ? i + "　" : ""}${p.dataset.title}</a>`).join("");
+let cur = 0;
+function show(){
+  cur = Math.max(0, pages.findIndex(p => p.id === location.hash.slice(1)));
+  pages.forEach((p,i) => p.classList.toggle("on", i === cur));
+  $$("#toc a").forEach((a,i) => a.classList.toggle("on", i === cur));
+  $("#prev").disabled = cur === 0; $("#next").disabled = cur === pages.length - 1;
+  $("#bar").style.width = (cur / Math.max(1, pages.length - 1) * 100) + "%";
+  window.scrollTo(0, 0);
+}
+const go = d => { const p = pages[cur + d]; if (p) location.hash = p.id; };
+$("#prev").onclick = () => go(-1);
+$("#next").onclick = () => go(1);
+addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight") go(1);
+  if (e.key === "ArrowLeft") go(-1);
+});
+addEventListener("hashchange", show);
+$("#hide").onclick = e => {
+  const on = document.body.classList.toggle("hide-key");
+  e.target.setAttribute("aria-pressed", on);
+  if (!on) $$("mark.show").forEach(m => m.classList.remove("show"));
+};
+document.addEventListener("click", e => { if (e.target.tagName === "MARK") e.target.classList.toggle("show"); });
+try { ans = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+restore();
+show();
 </script>
 </body>
 </html>

@@ -3,213 +3,285 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第19章 Decision Tree 決策樹</title>
-<script>
-(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
-if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
-document.documentElement.setAttribute('data-theme',t)})();
-</script>
+<title>第19章 決策樹 Decision Tree</title>
 <style>
-:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
---blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
---blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
-:root[data-theme=dark]{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
---blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
---blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}
+/* layout: top bar, contents rail, one book page at a time */
+:root{
+  --paper:#eef2f8; --sheet:#ffffff; --ink:#17223b; --soft:#566480; --line:#d5dceb;
+  --accent:#1d6c8c; --tint:#e6f1f6; --hl:#ffdf6b; --warn:#b83a26; --good:#1f7446;
+  --head:"Noto Serif TC",serif; --body:"Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f131c; --sheet:#171d2a; --ink:#e6ebf5; --soft:#9ba8c0; --line:#2d374c;
+  --accent:#6fc6df; --tint:#1d2b39; --hl:#6e5a0c; --warn:#ff8f7a; --good:#70d49b; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#0f131c; --sheet:#171d2a; --ink:#e6ebf5; --soft:#9ba8c0; --line:#2d374c;
+  --accent:#6fc6df; --tint:#1d2b39; --hl:#6e5a0c; --warn:#ff8f7a; --good:#70d49b; color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
-main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
-h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
-h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
-h3{font-size:18px;margin:28px 0 8px}
-h4{font-size:16px;margin:18px 0 4px}
-p{margin:8px 0}
-ul,ol{margin:6px 0;padding-left:24px}
-a{color:var(--blue)}
-.sub{color:var(--muted);margin:0 0 12px}
-nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
-nav a{text-decoration:none}
-.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
-.b3{background:var(--red);color:#fff}
-.b2{background:var(--orange);color:#fff}
-.b1{background:var(--line);color:var(--ink)}
-.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
-.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
-.box>b:first-child{display:block;margin-bottom:2px}
-.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
-.memo{background:var(--green-bg);border-color:var(--green)}
-.tip{background:var(--blue-bg);border-color:var(--blue)}
-.warn{background:var(--red-bg);border-color:var(--red)}
-.tablewrap{overflow-x:auto;margin:10px 0}
-table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 var(--body)}
+header{position:sticky;top:0;z-index:5;background:var(--sheet);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-family:var(--head);flex:1;min-width:180px}
+#bar{position:absolute;left:0;bottom:-1px;height:3px;background:var(--accent)}
+button{font:inherit;cursor:pointer;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--sheet);border-color:var(--accent);font-weight:700}
+button[aria-pressed="true"]{background:var(--hl)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+nav{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:70px;font-size:14px}
+nav a{color:var(--soft);text-decoration:none;padding:3px 10px;border-left:3px solid var(--line)}
+nav a.on{color:var(--ink);font-weight:700;border-color:var(--accent);background:var(--tint)}
+main{background:var(--sheet);border:1px solid var(--line);border-radius:4px;box-shadow:0 2px 14px rgb(0 0 0/.08);padding:28px clamp(16px,4vw,48px);min-width:0}
+.page{display:none}.page.on{display:block}
+h1,h2,h3{font-family:var(--head);text-wrap:balance;line-height:1.4}
+h1{font-size:34px;margin:8px 0}
+h2{font-size:26px;margin:0 0 14px;border-bottom:3px double var(--line);padding-bottom:8px}
+h3{font-size:19px;margin:28px 0 8px;color:var(--accent)}
+mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;font-weight:700}
+body.hide-key mark:not(.show){background:var(--line);color:transparent;border-radius:3px;cursor:pointer}
+.note{border-left:4px solid var(--accent);background:var(--tint);padding:8px 14px;margin:14px 0;border-radius:0 6px 6px 0}
+.note.trap{border-color:var(--warn)}
+.note>strong:first-child{display:block;font-size:13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
-th{background:var(--blue-bg)}
-td.n,th.n{text-align:center;white-space:nowrap}
-tr.hl td{background:var(--yellow-bg);font-weight:700}
-.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
-details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
-summary{cursor:pointer;font-weight:700}
-details[open] summary{margin-bottom:6px}
-.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
-code,pre{font-family:Consolas,"Courier New",monospace}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
-.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
-/* SVG */
-svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
-.t{fill:var(--ink);font-size:14px}
-.ts{fill:var(--muted);font-size:12px}
-.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
-.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
-.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
-.bx.green{fill:var(--green-bg);stroke:var(--green)}
-.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
-.ln.thick{stroke-width:2.5}
-.ln.dash,.curve.dash{stroke-dasharray:7 5}
-.ln.dot{stroke-dasharray:2 4}
-.ln.blue-s{stroke:var(--blue)}
-.ln.orange-s{stroke:var(--orange)}
-.wire{stroke:var(--line);stroke-width:1.2}
-.grid{stroke:var(--grid);stroke-width:1}
-.axis{stroke:var(--muted);stroke-width:1}
-.curve{fill:none;stroke-width:2.2}
-.curve.blue-s{stroke:var(--blue)}
-.curve.orange-s{stroke:var(--orange)}
-.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
-.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
-.street{fill:var(--yellow-bg)}
-.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
-@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
-nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
-#themeBtn{position:fixed;right:14px;bottom:14px;z-index:9;font:inherit;font-size:14px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-@media print{#themeBtn{display:none}}
+th{background:var(--tint)}
+figure{margin:14px 0;overflow-x:auto}
+figcaption{font-size:13px;color:var(--soft)}
+svg{width:100%;min-width:560px;height:auto;font:13px var(--body)}
+svg .n rect{fill:var(--tint);stroke:var(--accent);stroke-width:1.4}
+svg .n text{fill:var(--ink)} svg .n line{stroke:var(--accent)}
+svg .e{stroke:var(--soft);fill:none;stroke-width:1.3}
+svg .l{fill:var(--ink);font-size:12px;paint-order:stroke;stroke:var(--sheet);stroke-width:5px}
+svg .dash{fill:none;stroke:var(--warn);stroke-dasharray:6 4;stroke-width:1.6}
+svg .n.on rect{fill:var(--hl);stroke-width:3}
+svg .msg.on path{stroke:var(--warn);stroke-width:3} svg .msg.on text{font-weight:700;fill:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cards button{min-height:110px;text-align:left;padding:12px;border-radius:8px}
+.cards b{display:block;font-family:var(--head)}
+.cards span{display:none;font-size:14px}
+.cards button.open{background:var(--tint);border-color:var(--accent)}
+.cards button.open span{display:block}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q p{margin:0 0 6px}
+.q label{display:block;padding:2px 0;cursor:pointer}
+input[type=text],textarea{font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;max-width:100%}
+textarea{width:100%;min-height:96px}
+.fb{margin-top:8px;font-size:15px;border-left:4px solid var(--line);padding-left:10px}
+.fb.ok{border-color:var(--good)} .fb.no{border-color:var(--warn)}
+#result{font-size:18px;background:var(--tint);padding:14px;border-radius:8px;margin:14px 0}
+#result:empty{display:none}
+.pager{display:flex;justify-content:space-between;margin-top:36px;gap:10px}
+@media (max-width:760px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:10px}
+  nav{position:static;flex-direction:row;overflow-x:auto;white-space:nowrap}
+  nav a{border-left:0;border-bottom:3px solid var(--line)}
+}
+.tag{display:inline-block;font-size:12px;padding:0 8px;border-radius:10px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.tag.warn{border-color:var(--warn);color:var(--warn)}
+textarea.code{font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.7;min-height:190px}
+.live{border:1px dashed var(--line);border-radius:8px;padding:8px;margin:8px 0;overflow-x:auto}
+.live svg{min-width:520px}
+svg .init{fill:var(--ink)} svg .ring{fill:none;stroke:var(--ink);stroke-width:1.5}
+ul.check{list-style:none;padding:0;font-size:15px} ul.check li.ok{color:var(--good)} ul.check li.no{color:var(--warn)}
+.tfq{border-top:1px solid var(--line);padding:10px 0} .tfq p{margin:0 0 6px}
+.gallery{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.gallery>div{border:1px solid var(--line);border-radius:8px;padding:10px}
+.gallery svg{display:block;min-width:480px;max-width:620px}.gallery>div{overflow-x:auto}
+details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:700}
+.q figure{max-width:520px} .q figure svg{min-width:420px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<header>
+  <b>第19章 決策樹 Decision Tree</b>
+  <button id="theme" type="button">切換深淺色</button>
+  <script>
+  /* theme toggle: follows the device until the reader picks one */
+  (() => {
+    const root = document.documentElement, btn = document.getElementById("theme"), mq = matchMedia("(prefers-color-scheme:dark)");
+    let pick = null;
+    try { pick = localStorage.getItem("exam-theme"); } catch {}
+    if (pick !== "light" && pick !== "dark") pick = null;
+    const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : mq.matches;
+    const sync = () => {
+      if (pick && root.dataset.theme !== pick) root.dataset.theme = pick;
+      btn.textContent = isDark() ? "☀ 切換淺色" : "☾ 切換深色";
+    };
+    btn.onclick = () => {
+      pick = isDark() ? "light" : "dark";
+      try { localStorage.setItem("exam-theme", pick); } catch {}
+      sync();
+    };
+    new MutationObserver(sync).observe(root, {attributes:true, attributeFilter:["data-theme"]});
+    mq.addEventListener("change", sync);
+    sync();
+  })();
+  </script>
+  <button id="hide" aria-pressed="false">遮住重點背誦</button>
+  <div id="bar"></div>
+</header>
+<div class="wrap">
+<nav id="toc"></nav>
 <main>
-<h1 id="top">第 19 章｜Decision Tree 決策樹 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html" class=cur>第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#views">了解決策樹以條件式聚合與路徑組合做預測</a></li><li><a href="#views">能從路徑視角與遞迴視角說明樹與子樹</a></li><li><a href="#tree-concept">了解分支數、分支標準、終止條件、葉節點假設</a></li><li><a href="#tree-concept">能說明 C&RT 二元分支與純化資料</a></li><li><a href="#why-gini">了解 Gini 同時考量所有類別比例</a></li><li><a href="#gini">能計算類別與數值特徵的總 Gini 並選出最佳切分</a></li><li><a href="#trace">能照條件追蹤決策樹的輸出路徑</a></li><li><a href="#reuse">知道數值特徵可在不同節點用不同門檻</a></li><li><a href="#tree-concept">了解完全生長樹的終止條件與過擬合原因</a></li><li><a href="#tree-concept">能說明限制葉節點數的剪枝與驗證調參</a></li><li><a href="#surrogate">了解類別子集分支與替代分支處理缺失值</a></li><li><a href="#tree-concept">能列舉決策樹的五大優勢</a></li></ol></div>
-<h2 id="tree">決策樹 C&amp;RT <span class="badge b3">必考</span><span class="badge yr">24・15分</span></h2>
-
-<div class="box analogy"><b>生活比喻：醫生問診</b>
-一次問一個是非題（年齡超過 60 嗎？血壓低嗎？），把病人分成兩群，一直問到同一群人都該開同一種藥。好問題＝問完之後兩邊都很「單純」。</div>
-
-<h3 id="gini">手算只要會這兩條</h3>
-<div class="formula">Gini = 1 − Σ p<sub>k</sub>²　（0 表示完全純，越小越好）</div>
-<div class="formula">兩類的快速算法：一群裡有 a 個 A、b 個 B → Gini = 2ab / (a+b)²<br>切法的分數 = 左邊人數比例 × 左 Gini ＋ 右邊人數比例 × 右 Gini</div>
-
-<div class="box memo"><b>解題 SOP</b>
-<ol>
-<li>列出所有切法。<b>數字特徵：</b>由小到大排序，取相鄰兩值的中點。<b>類別特徵：</b>把類別分成兩堆的所有組合。</li>
-<li>每個切法算加權 Gini。</li>
-<li>選<b>最小</b>的（平手任選，註明一下）。</li>
-<li>左右兩邊分別重複；一群裡全部同類（或特徵完全相同）就停。</li>
-<li>葉子填該群的多數類別，畫出樹。</li>
-</ol></div>
-
-<h3>2024 原題完整解</h3>
-<div class="tablewrap"><table>
-<tr><th class="n">#</th><th class="n">性別</th><th class="n">年齡</th><th class="n">血壓</th><th class="n">藥</th></tr>
-<tr><td class="n">1</td><td class="n">男</td><td class="n">20</td><td class="n">正常</td><td class="n">A</td></tr>
-<tr><td class="n">2</td><td class="n">女</td><td class="n">73</td><td class="n">正常</td><td class="n">B</td></tr>
-<tr><td class="n">3</td><td class="n">男</td><td class="n">37</td><td class="n">高</td><td class="n">A</td></tr>
-<tr><td class="n">4</td><td class="n">男</td><td class="n">33</td><td class="n">低</td><td class="n">B</td></tr>
-<tr><td class="n">5</td><td class="n">女</td><td class="n">48</td><td class="n">高</td><td class="n">A</td></tr>
-<tr><td class="n">6</td><td class="n">男</td><td class="n">29</td><td class="n">正常</td><td class="n">A</td></tr>
-</table></div>
-<p><b>第一層</b>（全部 6 筆：4 個 A、2 個 B）。「(3,1)」代表 3 個 A、1 個 B。年齡排序 20, 29, 33, 37, 48, 73 → 門檻 24.5, 31, 35, 42.5, 60.5。</p>
-<div class="tablewrap"><table>
-<tr><th>切法</th><th class="n">左 (A,B)</th><th class="n">右 (A,B)</th><th class="n">加權 Gini</th></tr>
-<tr><td>性別：男｜女</td><td class="n">(3,1)</td><td class="n">(1,1)</td><td class="n">5/12</td></tr>
-<tr><td>血壓：{正常}｜{高,低}</td><td class="n">(2,1)</td><td class="n">(2,1)</td><td class="n">4/9</td></tr>
-<tr class="hl"><td>血壓：{低}｜{正常,高}</td><td class="n">(0,1)</td><td class="n">(4,1)</td><td class="n">4/15 ★</td></tr>
-<tr><td>血壓：{高}｜{正常,低}</td><td class="n">(2,0)</td><td class="n">(2,2)</td><td class="n">1/3</td></tr>
-<tr><td>年齡 ≤24.5｜&gt;24.5</td><td class="n">(1,0)</td><td class="n">(3,2)</td><td class="n">2/5</td></tr>
-<tr><td>年齡 ≤31｜&gt;31</td><td class="n">(2,0)</td><td class="n">(2,2)</td><td class="n">1/3</td></tr>
-<tr><td>年齡 ≤35｜&gt;35</td><td class="n">(2,1)</td><td class="n">(2,1)</td><td class="n">4/9</td></tr>
-<tr><td>年齡 ≤42.5｜&gt;42.5</td><td class="n">(3,1)</td><td class="n">(1,1)</td><td class="n">5/12</td></tr>
-<tr class="hl"><td>年齡 ≤60.5｜&gt;60.5</td><td class="n">(4,1)</td><td class="n">(0,1)</td><td class="n">4/15 ★</td></tr>
-</table></div>
-<p>最小值 4/15 有兩個（平手），解答選 <b>年齡 &gt; 60.5</b>。&gt;60.5 那邊只剩 1 個 B，停止。</p>
-<p><b>第二層</b>（≤60.5 的 #1,3,4,5,6：4 個 A、1 個 B）：</p>
-<div class="tablewrap"><table>
-<tr><th>切法</th><th class="n">加權 Gini</th></tr>
-<tr class="hl"><td>血壓：{低}｜{正常,高}</td><td class="n">0 ★（兩邊都純了）</td></tr>
-<tr><td>血壓：{正常} 或 {高} 單獨一邊；年齡門檻 31、35</td><td class="n">4/15</td></tr>
-<tr><td>性別；年齡門檻 24.5、42.5</td><td class="n">3/10</td></tr>
-</table></div>
-<div class="fig" style="--fw:520px"><svg viewBox="0 0 540 270" role="img" aria-label="2024 考題決策樹：年齡大於 60.5 為 B，否則血壓低為 B，其他為 A"><rect x="175" y="10" width="170" height="44" rx="8" class="bx blue"/><text x="260.0" y="37.0" class="t" text-anchor="middle">年齡 > 60.5 ?</text><rect x="55" y="112" width="110" height="50" rx="8" class="bx orange"/><text x="110.0" y="133.0" class="t" text-anchor="middle">藥 B</text><text x="110.0" y="151.0" class="ts" text-anchor="middle">(1 筆)</text><rect x="305" y="112" width="150" height="50" rx="8" class="bx blue"/><text x="380.0" y="142.0" class="t" text-anchor="middle">血壓 = 低 ?</text><rect x="230" y="212" width="110" height="50" rx="8" class="bx orange"/><text x="285.0" y="233.0" class="t" text-anchor="middle">藥 B</text><text x="285.0" y="251.0" class="ts" text-anchor="middle">(1 筆)</text><rect x="415" y="212" width="110" height="50" rx="8" class="bx green"/><text x="470.0" y="233.0" class="t" text-anchor="middle">藥 A</text><text x="470.0" y="251.0" class="ts" text-anchor="middle">(4 筆)</text><line x1="220.0" y1="54.0" x2="120.0" y2="108.0" class="ln" marker-end="url(#ar)"/><line x1="300.0" y1="54.0" x2="370.0" y2="108.0" class="ln" marker-end="url(#ar)"/><line x1="350.0" y1="162.0" x2="292.0" y2="208.0" class="ln" marker-end="url(#ar)"/><line x1="405.0" y1="162.0" x2="465.0" y2="208.0" class="ln" marker-end="url(#ar)"/><text x="150.0" y="76.0" class="t" text-anchor="middle">是</text><text x="358.0" y="76.0" class="t" text-anchor="middle">否</text><text x="300.0" y="184.0" class="t" text-anchor="middle">是</text><text x="456.0" y="184.0" class="t" text-anchor="middle">否</text></svg></div>
-
-<details><summary>練習：天氣與溫度，建出「要不要打球」的樹</summary>
-<p>資料：(晴,20,否)、(陰,22,是)、(晴,28,是)、(晴,30,否)、(陰,33,否)</p>
-<p><b>第一層</b>：溫度門檻 21, 25, 29, 31.5 和天氣。加權 Gini 依序為 2/5、7/15、<b>4/15</b>、2/5；天氣 晴｜陰 為 7/15。選<b>溫度 &gt; 29</b>，右邊 2 筆都是「否」→ 停。</p>
-<p><b>第二層</b>（≤29 的三筆：否、是、是）：溫度 &gt; 21 可切到 Gini = 0。</p>
-<p><b>結果</b>：溫度 &gt; 29 → 否；否則溫度 &gt; 21 → 是；否則 → 否。</p></details>
-
-<h3 id="tree-concept">觀念題 <span class="badge b2">常考</span></h3>
-<div class="box memo"><b>背這段</b>
-<ul>
-<li><b>決策樹要決定四件事：</b>分幾支、分支條件、何時停止、葉子放什麼（base hypothesis）。</li>
-<li><b>C&amp;RT：</b>每次分兩支；葉子是常數（分類取多數、迴歸取平均）。</li>
-<li><b>Impurity 函數（老師標重點）：</b>迴歸用平方誤差 (1/N)Σ(y−ȳ)²；分類用錯誤率 1 − max p<sub>k</sub> 或 <b>Gini</b> 1 − Σp<sub>k</sub>²。Gini 考慮到<b>所有類別</b>的比例，錯誤率只看最多的那一類。</li>
-<li><b>停止條件：</b>節點內 y 全部相同，或 x 全部相同。</li>
-<li><b>過擬合與剪枝：</b>長到底訓練誤差為 0，但會過擬合。剪枝最小化「E<sub>in</sub> ＋ λ × 葉子數」，每次移除一片葉子，λ 用驗證集挑。</li>
-<li><b>缺失值：</b>用替代分支（surrogate branch），例如缺體重就用身高代替判斷。</li>
-<li><b>五大優點：</b>① 人看得懂 ② 多類別容易 ③ 類別特徵容易 ④ 缺失特徵容易 ⑤ 非線性且訓練、預測快。</li>
-<li><b>缺點：</b>偏經驗法則、缺少理論保證。另一個有名演算法：C4.5。</li>
-</ul></div>
-
-
-<h2 id="views">看樹的兩種方式</h2>
-<div class="box memo"><b>背這段</b>
-<b>路徑視角：</b>每條從根到葉的路徑是一串「如果…而且…」條件；一筆資料只會走到其中一條，輸出那片葉子的值。<br>
-<b>遞迴視角：</b>一棵樹 ＝ 根節點的分支條件 ＋ 各分支底下的<b>子樹</b>。</div>
-<div class="formula">路徑：G(x) = Σ<sub>t</sub> [x 在路徑 t 上] · leaf<sub>t</sub>(x)　　遞迴：G(x) = Σ<sub>c</sub> [b(x)=c] · G<sub>c</sub>(x)</div>
-<p><b>和 AdaBoost 的差別：</b>決策樹是<b>條件式聚合</b>（依條件只採用一個分支的答案）；AdaBoost 是<b>線性聚合</b>（每個分類器都出意見，加權相加）。</p>
-
-<h2 id="trace">課堂練習：照條件追蹤路徑</h2>
-<p>「要不要來上 ML 課」這棵樹：</p>
-<pre>想睡？
-├─ 是 → 不來
-└─ 否 → 打 LoL？
-        ├─ 是 → 不來
-        └─ 否 → 有約會？
-                ├─ 是 → 不來
-                └─ 否 → 來</pre>
-<details><summary>不想睡、沒打 LoL、有約會 → 結果？</summary><p>不來。路徑：想睡=否 → LoL=否 → 約會=是。只有三個都「否」才會來。</p></details>
-
-<h2 id="reuse">同一個數值特徵可以重複使用 <span class="badge b2">常考</span></h2>
-<p>不同節點可以用<b>同一個特徵、不同門檻</b>。投影片的例子：一個分支問「運動 &lt; 20 分鐘？」，它下面再問「&lt; 10 分鐘？」，另一個分支問「&gt; 30 分鐘？」。因為每個節點面對的資料子集不同，最佳門檻就不同。葉節點的類別也可以重複出現。</p>
-
-<h2 id="why-gini">Gini 比錯誤率好在哪？（例子）</h2>
-<p>原本 4 個 A、4 個 B，有兩種切法：</p>
-<div class="tablewrap"><table>
-<tr><th>切法</th><th class="n">左 (A,B)</th><th class="n">右 (A,B)</th><th class="n">錯誤率</th><th class="n">Gini</th></tr>
-<tr><td>甲</td><td class="n">(3,1)</td><td class="n">(1,3)</td><td class="n">0.25</td><td class="n">0.375</td></tr>
-<tr><td>乙</td><td class="n">(2,4)</td><td class="n">(2,0)</td><td class="n">0.25</td><td class="n">0.333</td></tr>
-</table></div>
-<p>錯誤率分不出高下；Gini 看得出乙有一邊<b>完全純</b>，比較好。</p>
-
-<h2 id="surrogate">替代分支怎麼運作？</h2>
-<p>訓練時除了最佳分支，另外記下「分出來結果最像它」的條件。預測時那個特徵缺了，就改問替代條件。例：主要問「體重 ≤ 50？」缺體重 → 改問「身高 ≤ 155？」。</p>
-
-<h2 id="think">老師的思考題</h2>
-<details><summary>如何用 Gini 挑類別與數值特徵的分支？為何同一數值特徵可出現多次？</summary><p>類別特徵試所有子集切法，數值特徵排序取相鄰中點當門檻；各算加權 Gini 取最小。每個節點的資料子集不同，所以同一特徵可用新門檻再切。</p></details>
-<details><summary>完全生長樹訓練誤差很低，為何測試不理想？剪枝怎麼改善？</summary><p>它把雜訊也背下來了。剪枝最小化 E<sub>in</sub> + λ×葉子數，λ 用驗證集挑。</p></details>
-<details><summary>預測時重要特徵缺失，C&amp;RT 怎麼辦？</summary><p>用訓練時記下的替代分支（surrogate branch）。</p></details>
-<details><summary>決策樹為何在商業、醫療受歡迎，卻被說缺乏理論？</summary><p>規則看得懂、能解釋、混合資料可直接用又快；但分支、停止、剪枝多靠經驗法則，缺少嚴謹的理論保證。</p></details>
-<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 19 章了」，就會照上面的清單出題考你。</div>
+<div id="pages"></div>
+<div class="pager"><button id="prev">← 上一頁</button><button id="next" class="primary">下一頁 →</button></div>
 </main>
+</div>
+<script type="application/json" id="data">{"title": "第19章 決策樹 Decision Tree", "key": "ml-ch19", "pages": [{"id": "p0", "title": "醫生問診", "html": "<h2>決策樹：醫生問診<\/h2><p>一次問一個是非題，把人分得越來越「單純」，走到葉子就是答案。<\/p><div class=\"scroll\"><table><tr><th>什麼時候用<\/th><th>原因<\/th><\/tr><tr><td>要<mark>解釋給人聽<\/mark>（醫療、授信）<\/td><td>規則看得懂<\/td><\/tr><tr><td>資料有類別又有數字<\/td><td>都能直接問<\/td><\/tr><tr><td>可能缺值<\/td><td>改問替代問題（surrogate）<\/td><\/tr><\/table><\/div><div class=\"note\"><strong>Gini<\/strong>衡量一群裡混得多雜，<b>越小越純越好<\/b>。C&amp;RT 每次切兩邊，挑 Gini 最小的切法。<\/div><p><a href=\"00_開始.html\">← 回章節目錄<\/a><\/p>"}, {"id": "p1", "title": "過擬合與比較", "html": "<h2>過擬合與比較<\/h2><div class=\"scroll\"><table><tr><th>問題<\/th><th>解法<\/th><\/tr><tr><td>樹長到底，訓練 100% 但新資料很差<\/td><td><mark>剪枝<\/mark>（葉子越多罰越多，用驗證集挑）<\/td><\/tr><tr><td>預測時缺某個欄位<\/td><td><mark>替代分支<\/mark><\/td><\/tr><\/table><\/div><div class=\"scroll\"><table><tr><th><\/th><th>決策樹<\/th><th>AdaBoost<\/th><\/tr><tr><td>怎麼得到答案<\/td><td>照條件走<b>一條路<\/b><\/td><td><b>所有<\/b>分類器加權投票<\/td><\/tr><tr><td>好不好解釋<\/td><td>好<\/td><td>較難<\/td><\/tr><\/table><\/div><p>同一個數字特徵可以在不同節點用不同門檻重複問。<\/p><div class=\"note\"><strong>五大優勢<\/strong>看得懂、可多類別、吃類別特徵、能處理缺值、非線性且快。缺點：靠經驗法則、理論少。<\/div><p><a href=\"00_開始.html\">← 回章節目錄<\/a><\/p>"}], "exam": {"pass": 70, "questions": [{"id": "Q1", "type": "choice", "points": 10, "text": "銀行拒絕貸款時必須向客戶說明理由，最適合？", "options": ["GAN", "Auto-encoder", "很多模型加權投票", "決策樹"], "answer": 3, "why": "規則可解釋。"}, {"id": "Q2", "type": "choice", "points": 10, "text": "樹長到每個葉子只剩一筆，新資料表現很差。應該？", "options": ["剪枝", "把資料刪掉", "改用 Sigmoid", "繼續長更深"], "answer": 0, "why": ""}, {"id": "Q3", "type": "choice", "points": 10, "text": "預測時病人缺少體重資料，C&RT 怎麼辦？", "options": ["直接放棄", "用替代分支（改問身高等）", "權重設 0", "重新訓練整棵樹"], "answer": 1, "why": ""}, {"id": "Q4", "type": "choice", "points": 10, "text": "兩種切法，一種 Gini 0.2、一種 0.4，選？", "options": ["兩個平均", "0.4", "0.2", "都一樣"], "answer": 2, "why": "越小越純。"}, {"id": "Q5", "type": "choice", "points": 10, "text": "描述：「一路問是非題，走到哪個葉子就用那個答案」。這是？", "options": ["決策樹", "SVM", "AdaBoost", "Logistic Regression"], "answer": 0, "why": ""}, {"id": "Q6", "type": "choice", "points": 10, "text": "樹：想睡→不來；否則打電動→不來；否則有約→不來；否則→來。「不想睡、沒打電動、有約」的結果？", "options": ["一半機率", "無法判斷", "來", "不來"], "answer": 3, "why": "照路徑走。"}, {"id": "Q7", "type": "tf", "points": 10, "text": "同一個數值特徵在一棵樹裡只能用一次。", "answer": false, "why": "可用不同門檻重複問。"}, {"id": "Q8", "type": "tf", "points": 10, "text": "決策樹完全長到底時，訓練誤差低但可能過擬合。", "answer": true, "why": ""}, {"id": "Q9", "type": "essay", "points": 20, "text": "醫院要一套能讓醫師看懂判斷理由的分類方法，病歷常有缺欄位。你建議什麼？為什麼？", "answer": "決策樹（C&RT）：規則易解釋、類別與數值都能用、缺值可用替代分支；注意剪枝避免過擬合。", "why": ""}]}}</script>
 <script>
-function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
-window.addEventListener('beforeprint',function(){allQ(true)});
-</script>
-<script>
-(function(){var r=document.documentElement,b=document.createElement('button');
-b.type='button';b.id='themeBtn';
-function label(){b.textContent=r.getAttribute('data-theme')==='dark'?'☀️ 淺色':'🌙 深色'}
-b.onclick=function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}label()};
-label();document.body.appendChild(b)})();
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const KEY = D.key;
+
+/* ---------- pages ---------- */
+const extra = [];
+if (D.tf?.length) extra.push({id:"tfq", title:"是非練習", html:'<h2>是非練習（即時對答）</h2><p id="tfscore">已答 0 題。</p><div id="tflist"></div>'});
+if (D.cards?.length) extra.push({id:"cards", title:"名詞卡", html:'<h2>名詞卡</h2><p>先自己講一次意思，再點開。</p><div class="row"><button id="flipall">全部翻開／蓋上</button></div><div class="cards" id="deck"></div>'});
+if (D.exam) extra.push({id:"exam", title:"本章小考", html:'<h2>本章小考</h2><p id="examinfo"></p><div id="qs"></div><div id="result" aria-live="polite"></div><div class="row"><button id="submit" class="primary">交卷</button><button id="retry" hidden>清除並重考</button><button id="copy" hidden>複製我的作答</button></div><textarea id="dump" hidden readonly aria-label="作答內容"></textarea>'});
+$("#pages").innerHTML = [...D.pages, ...extra].map(p => `<section class="page" id="${p.id}" data-title="${p.title}">${p.html}</section>`).join("");
+
+/* ---------- true / false ---------- */
+let tfDone = 0, tfRight = 0;
+(D.tf || []).forEach(([text, ans, why], i) => {
+  const d = document.createElement("div");
+  d.className = "tfq";
+  d.innerHTML = `<p><b>${i+1}.</b> ${text}</p><div class="row"><button data-v="1">○ 正確</button><button data-v="0">✕ 錯誤</button></div><div class="fb" hidden></div>`;
+  $$("button", d).forEach(b => b.onclick = () => {
+    const ok = (b.dataset.v === "1") === ans, fb = $(".fb", d);
+    fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "no");
+    fb.textContent = (ok ? "✓ 答對。" : "✗ 答錯，答案是" + (ans ? "正確。" : "錯誤。")) + why;
+    $$("button", d).forEach(x => x.disabled = true);
+    tfDone++; tfRight += ok;
+    $("#tfscore").textContent = `已答 ${tfDone} 題，答對 ${tfRight} 題。`;
+  });
+  $("#tflist").append(d);
+});
+
+/* ---------- flash cards ---------- */
+(D.cards || []).forEach(([t, def]) => {
+  const b = document.createElement("button");
+  b.innerHTML = `<b>${t}</b><span>${def}</span>`;
+  b.onclick = () => b.classList.toggle("open");
+  $("#deck").append(b);
+});
+if (D.cards?.length) $("#flipall").onclick = () => { const all = $$("#deck button"), open = all.some(b => !b.classList.contains("open")); all.forEach(b => b.classList.toggle("open", open)); };
+
+/* ---------- exam ---------- */
+let ans = {}, done = false, armed = false;
+function initExam(){
+  const Q = D.exam.questions;
+  const total = Q.filter(q => !q.bonus).reduce((s, q) => s + q.points, 0);
+  const bonus = Q.filter(q => q.bonus).reduce((s, q) => s + q.points, 0);
+  const auto = Q.filter(q => q.type === "tf" || q.type === "choice").reduce((s, q) => s + q.points, 0);
+  $("#examinfo").textContent = `滿分 ${total}${bonus ? "＋加分 " + bonus : ""}，${D.exam.pass} 分過關。不要翻回前面。選擇、是非交卷立刻批改；簡答請複製作答貼給教練。`;
+  let section = "";
+  $("#qs").innerHTML = Q.map(q => {
+    let head = "";
+    if (q.section && q.section !== section) head = `<h3>${section = q.section}</h3>`;
+    const body = q.type === "choice" ? q.options.map((o,i) => `<label><input type="radio" name="${q.id}" value="${i}"> (${"ABCD"[i]}) ${o}</label>`).join("")
+      : q.type === "tf"
+      ? `<label><input type="radio" name="${q.id}" value="true"> ○ 正確</label><label><input type="radio" name="${q.id}" value="false"> ✕ 錯誤</label>`
+      : q.type === "blank" ? `<input type="text" name="${q.id}" aria-label="${q.id} 作答">`
+      : `<textarea name="${q.id}" aria-label="${q.id} 作答"></textarea>`;
+    return `${head}<div class="q" data-q="${q.id}"><p><b>${q.id}.</b> ${q.text} <span class="tag">${q.points} 分</span></p>${q.figure || ""}${body}<div class="fb" hidden></div></div>`;
+  }).join("");
+  $("#qs").addEventListener("input", e => {
+    ans[e.target.name] = e.target.value; armed = false;
+    try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch {}
+  });
+  $("#submit").onclick = async () => {
+    const blank = Q.filter(q => !(ans[q.id] || "").trim()).length;
+    const out = $("#result");
+    if (blank && !armed){ armed = true; out.textContent = `還有 ${blank} 題沒有作答。要直接交卷，請再按一次「交卷」。`; return; }
+    done = true;
+    let score = 0; const wrong = [];
+    Q.forEach(q => {
+      const fb = $(`[data-q="${q.id}"] .fb`); fb.hidden = false;
+      if (q.type !== "tf" && q.type !== "choice"){ fb.className = "fb"; fb.textContent = "等教練批改。參考：" + q.answer; return; }
+      const ok = ans[q.id] === String(q.answer);
+      if (ok) score += q.points; else wrong.push(q.id);
+      fb.className = "fb " + (ok ? "ok" : "no");
+      fb.textContent = (ok ? "✓ 答對。" : "✗ 答錯，答案是" + (q.type === "choice" ? "(" + "ABCD"[q.answer] + ")。" : q.answer ? "正確。" : "錯誤。")) + (q.why || "");
+    });
+    $$("#qs input, #qs textarea").forEach(e => e.disabled = true);
+    $("#submit").hidden = true; $("#retry").hidden = false;
+    const head = `選擇與是非得分 ${score} / ${auto}。簡答請按「複製我的作答」貼回對話。`;
+    $("#copy").hidden = false;
+    out.textContent = head + " 儲存中…";
+    const rec = {chapter:KEY, submittedAt:new Date().toISOString(), objectiveScore:score, wrong, answers:ans};
+    $("#dump").value = JSON.stringify(rec);
+    try {
+      await save(rec);
+      if (done) out.textContent = head + " 作答已存好，回到對話輸入「交卷了」即可。";
+    } catch {
+      if (!done) return;
+      out.textContent = head;
+      $("#copy").hidden = false;
+    }
+  };
+  $("#copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("#dump").value); $("#copy").textContent = "已複製"; }
+    catch { $("#dump").hidden = false; $("#dump").select(); }
+  };
+  $("#retry").onclick = () => {
+    ans = {}; done = false; armed = false;
+    try { localStorage.removeItem(KEY); } catch {}
+    restore();
+    $$("#qs input, #qs textarea").forEach(e => e.disabled = false);
+    $$("#qs .fb").forEach(f => f.hidden = true);
+    $("#result").textContent = ""; $("#submit").hidden = false;
+    $("#retry").hidden = $("#copy").hidden = $("#dump").hidden = true;
+  };
+}
+async function save(rec){
+  const late = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000));
+  const db = window.claude?.use ? await Promise.race([window.claude.use("db"), late]) : null;
+  if (!db) throw new Error("unavailable");
+  await Promise.race([db.doc("attempts/" + KEY + "-" + Date.now()).set(rec), late]);
+}
+function restore(){
+  $$("#qs input, #qs textarea").forEach(e => {
+    const v = ans[e.name];
+    if (e.type === "radio") e.checked = v === e.value; else e.value = v || "";
+  });
+}
+if (D.exam) initExam();
+
+/* ---------- navigation ---------- */
+const pages = $$(".page");
+$("#toc").innerHTML = pages.map((p,i) => `<a href="#${p.id}">${i ? i + "　" : ""}${p.dataset.title}</a>`).join("");
+let cur = 0;
+function show(){
+  cur = Math.max(0, pages.findIndex(p => p.id === location.hash.slice(1)));
+  pages.forEach((p,i) => p.classList.toggle("on", i === cur));
+  $$("#toc a").forEach((a,i) => a.classList.toggle("on", i === cur));
+  $("#prev").disabled = cur === 0; $("#next").disabled = cur === pages.length - 1;
+  $("#bar").style.width = (cur / Math.max(1, pages.length - 1) * 100) + "%";
+  window.scrollTo(0, 0);
+}
+const go = d => { const p = pages[cur + d]; if (p) location.hash = p.id; };
+$("#prev").onclick = () => go(-1);
+$("#next").onclick = () => go(1);
+addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight") go(1);
+  if (e.key === "ArrowLeft") go(-1);
+});
+addEventListener("hashchange", show);
+$("#hide").onclick = e => {
+  const on = document.body.classList.toggle("hide-key");
+  e.target.setAttribute("aria-pressed", on);
+  if (!on) $$("mark.show").forEach(m => m.classList.remove("show"));
+};
+document.addEventListener("click", e => { if (e.target.tagName === "MARK") e.target.classList.toggle("show"); });
+try { ans = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+restore();
+show();
 </script>
 </body>
 </html>
