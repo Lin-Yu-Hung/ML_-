@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>期末複習 總覽</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
 <style>
 :root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
 --blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
 --blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+:root[data-theme=dark]{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
 --blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
---blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}}
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
@@ -76,16 +81,17 @@ svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
 .ring{fill:none;stroke:var(--ink);stroke-width:1.8}
 @media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
 nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+#themeBtn{position:fixed;right:14px;bottom:14px;z-index:9;font:inherit;font-size:14px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+@media print{#themeBtn{display:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1>機器學習期末考｜70 分衝刺講義</h1><p class="sub">依 2022–2024 考古題與解答、第 12–19 章教材與學習指引整理</p><nav><a href="00_總覽.html" class=cur>總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box warn"><b>先確認考試範圍（很重要）</b>
-考古題裡有幾個大題<b>不在你給的第 12–19 章</b>：三個工作原理、反向傳播、黑盒子、CNN、RNN/LSTM、Transformer。光是 2024 年的 RNN 和 Transformer 就佔 <b>30 分</b>。請向老師或助教確認今年期末考不考這些。我把它們整理在最後的「<a href="附錄_考古範圍外.html#extra">保險區</a>」。</div><div class="box tip"><b>怎麼讀這份講義</b>
+<h1>機器學習期末考｜70 分衝刺講義</h1><p class="sub">依 2022–2024 考古題與解答、第 12–19 章教材與學習指引整理</p><nav><a href="00_總覽.html" class=cur>總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box warn"><b>期末考範圍：第 12–19 章</b>課程進度第 10～15 週（11/14～12/19）。考古題的工作原理、反向傳播、黑盒子、CNN、RNN/LSTM、Transformer 不在這幾週，放在「<a href="附錄_考古範圍外.html#extra">附錄</a>」，可以跳過。</div><div class="box tip"><b>怎麼讀這份講義</b>
 <span class="badge b3">必考</span> 考古反覆出現或配分很高　<span class="badge b2">常考</span> 有考過或很可能考　<span class="badge b1">了解</span> 看過就好<br>
 <span class="badge yr">24・16分</span> 代表 2024 年考了 16 分。<br>
-黃色框是生活比喻（幫助理解），綠色框是可以直接背的答案（考卷上寫這個）。</div><h2 id="toc">章節目錄</h2><div class="tablewrap"><table><tr><th>章節</th><th class="n">重要度</th><th>考古紀錄</th></tr><tr><td><a href="第12章_深度學習優化.html">第 12 章　深度學習進階設計與優化</a></td><td class="n"><span class="badge b2">常考</span></td><td>2022 考過激活函數（7分）與四大模型應用；2023 考過模型應用</td></tr><tr><td><a href="第13章_邏輯迴歸.html">第 13 章　Logistic Regression</a></td><td class="n"><span class="badge b2">常考</span></td><td>三年考古沒直接考</td></tr><tr><td><a href="第14章_GAN與Autoencoder.html">第 14 章　GAN、Auto-encoder</a></td><td class="n"><span class="badge b3">必考</span></td><td>2022、2023 各 26 分（GAN）；2024 生成模型 9 分、Auto-encoder 15 分</td></tr><tr><td><a href="第15章_Diffusion.html">第 15 章　Diffusion 擴散模型</a></td><td class="n"><span class="badge b3">必考</span></td><td>2023 考 14 分；2024 生成模型 9 分</td></tr><tr><td><a href="第16章_SVM.html">第 16 章　線性支持向量機 SVM</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 16 分</td></tr><tr><td><a href="第17章_AdaBoost.html">第 17 章　Adaptive Boosting</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 15 分（手算三輪）</td></tr><tr><td><a href="第18章_生成式AI.html">第 18 章　Generative AI（翠玉白菜）</a></td><td class="n"><span class="badge b1">了解</span></td><td>三年考古沒出現</td></tr><tr><td><a href="第19章_決策樹.html">第 19 章　Decision Tree 決策樹</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 15 分（手算）</td></tr><tr><td><a href="附錄_考古範圍外.html">附錄　考古範圍外的主題</a></td><td class="n">看範圍</td><td>工作原理、CNN、RNN/LSTM、Transformer 等</td></tr></table></div><div class="box memo"><b>怎麼用</b>看完一章 → 回到 Claude 說「我看完第 N 章了」→ 作答 → 看批改結果。成績記在同一個資料夾的「進度表.md」。</div>
+黃色框是生活比喻（幫助理解），綠色框是可以直接背的答案（考卷上寫這個）。</div><h2 id="toc">章節目錄</h2><div class="tablewrap"><table><tr><th>章節</th><th class="n">重要度</th><th>考古紀錄</th></tr><tr><td><a href="第12章_深度學習優化.html">第 12 章　深度學習進階設計與優化</a></td><td class="n"><span class="badge b2">常考</span></td><td>2022 考過激活函數（7分）與四大模型應用；2023 考過模型應用</td></tr><tr><td><a href="第13章_邏輯迴歸.html">第 13 章　Logistic Regression</a></td><td class="n"><span class="badge b2">常考</span></td><td>三年考古沒直接考</td></tr><tr><td><a href="第14章_GAN與Autoencoder.html">第 14 章　GAN、Auto-encoder</a></td><td class="n"><span class="badge b3">必考</span></td><td>2022、2023 各 26 分（GAN）；2024 生成模型 9 分、Auto-encoder 15 分</td></tr><tr><td><a href="第15章_Diffusion.html">第 15 章　Diffusion 擴散模型</a></td><td class="n"><span class="badge b3">必考</span></td><td>2023 考 14 分；2024 生成模型 9 分</td></tr><tr><td><a href="第16章_SVM.html">第 16 章　線性支持向量機 SVM</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 16 分</td></tr><tr><td><a href="第17章_AdaBoost.html">第 17 章　Adaptive Boosting</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 15 分（手算三輪）</td></tr><tr><td><a href="第18章_生成式AI.html">第 18 章　Generative AI（翠玉白菜）</a></td><td class="n"><span class="badge b1">了解</span></td><td>三年考古沒出現</td></tr><tr><td><a href="第19章_決策樹.html">第 19 章　Decision Tree 決策樹</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 15 分（手算）</td></tr><tr><td><a href="附錄_考古範圍外.html">附錄　考古範圍外的主題</a></td><td class="n">可跳過</td><td>工作原理、CNN、RNN/LSTM、Transformer 等</td></tr></table></div><div class="box memo"><b>怎麼用</b>看完一章 → 回到 Claude 說「我看完第 N 章了」→ 作答 → 看批改結果。成績記在同一個資料夾的「進度表.md」。</div>
 <h2 id="map">考情分析：老師愛考什麼</h2>
 <div class="tablewrap"><table>
 <tr><th>主題</th><th class="n">章節</th><th class="n">2022</th><th class="n">2023</th><th class="n">2024</th><th class="n">重要度</th></tr>
@@ -99,11 +105,11 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <tr><td><a href="第12章_深度學習優化.html#models">DNN/CNN/RNN 適用問題與應用</a></td><td class="n">L12</td><td class="n">21</td><td class="n">8+11</td><td class="n">—</td><td class="n"><span class="badge b2">常考</span></td></tr>
 <tr><td><a href="第13章_邏輯迴歸.html#lr">Logistic Regression</a></td><td class="n">L13</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n"><span class="badge b2">常考</span></td></tr>
 <tr><td><a href="第18章_生成式AI.html">Generative AI 概念</a></td><td class="n">L18</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n"><span class="badge b1">了解</span></td></tr>
-<tr><td>（保險）<a href="附錄_考古範圍外.html#p3">三工作原理＋反向傳播</a></td><td class="n">範圍外?</td><td class="n">12</td><td class="n">10</td><td class="n">—</td><td class="n">看範圍</td></tr>
-<tr><td>（保險）<a href="附錄_考古範圍外.html#blackbox">深度學習不是黑盒子</a></td><td class="n">範圍外?</td><td class="n">8</td><td class="n">9</td><td class="n">—</td><td class="n">看範圍</td></tr>
-<tr><td>（保險）<a href="附錄_考古範圍外.html#cnn">CNN</a></td><td class="n">範圍外?</td><td class="n">16</td><td class="n">11</td><td class="n">—</td><td class="n">看範圍</td></tr>
-<tr><td>（保險）<a href="附錄_考古範圍外.html#rnn">RNN／LSTM</a></td><td class="n">範圍外?</td><td class="n">10</td><td class="n">11</td><td class="n">15</td><td class="n">看範圍</td></tr>
-<tr><td>（保險）<a href="附錄_考古範圍外.html#trans">Transformer</a></td><td class="n">範圍外?</td><td class="n">—</td><td class="n">—</td><td class="n">15</td><td class="n">看範圍</td></tr>
+<tr><td>（範圍外）<a href="附錄_考古範圍外.html#p3">三工作原理＋反向傳播</a></td><td class="n">範圍外</td><td class="n">12</td><td class="n">10</td><td class="n">—</td><td class="n">可跳過</td></tr>
+<tr><td>（範圍外）<a href="附錄_考古範圍外.html#blackbox">深度學習不是黑盒子</a></td><td class="n">範圍外</td><td class="n">8</td><td class="n">9</td><td class="n">—</td><td class="n">可跳過</td></tr>
+<tr><td>（範圍外）<a href="附錄_考古範圍外.html#cnn">CNN</a></td><td class="n">範圍外</td><td class="n">16</td><td class="n">11</td><td class="n">—</td><td class="n">可跳過</td></tr>
+<tr><td>（範圍外）<a href="附錄_考古範圍外.html#rnn">RNN／LSTM</a></td><td class="n">範圍外</td><td class="n">10</td><td class="n">11</td><td class="n">15</td><td class="n">可跳過</td></tr>
+<tr><td>（範圍外）<a href="附錄_考古範圍外.html#trans">Transformer</a></td><td class="n">範圍外</td><td class="n">—</td><td class="n">—</td><td class="n">15</td><td class="n">可跳過</td></tr>
 </table></div>
 <p class="sub">註：2023 那份的檔名是 FinalExam，但考卷上方印的是「Midterm」。</p>
 
@@ -119,7 +125,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <div class="box memo"><b>70 分攻略（用 2024 考卷試算）</b>
 SVM 16 ＋ 決策樹 15 ＋ AdaBoost 15 ＋ Auto-encoder 15 ＋ 生成模型 9 ＝ <b>剛好 70 分</b>，全部都在第 12–19 章內。<br>
 但今年題目不一定一樣，所以 GAN、Diffusion、L12、L13 也要顧，當作安全邊際。<br>
-<b>建議順序：</b>① Auto-encoder（內容最少）→ ② GAN＋Diffusion → ③ SVM → 決策樹 → AdaBoost → ④ L12＋L13 → ⑤ 保險區（確認範圍後）。</div>
+<b>建議順序：</b>① Auto-encoder（內容最少）→ ② GAN＋Diffusion → ③ SVM → 決策樹 → AdaBoost → ④ L12＋L13。</div>
 
 
 <h2 id="card">必背公式卡（考前 10 秒掃一遍）</h2>
@@ -172,6 +178,13 @@ SVM 16 ＋ 決策樹 15 ＋ AdaBoost 15 ＋ Auto-encoder 15 ＋ 生成模型 9 �
 <script>
 function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
 window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+<script>
+(function(){var r=document.documentElement,b=document.createElement('button');
+b.type='button';b.id='themeBtn';
+function label(){b.textContent=r.getAttribute('data-theme')==='dark'?'☀️ 淺色':'🌙 深色'}
+b.onclick=function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}label()};
+label();document.body.appendChild(b)})();
 </script>
 </body>
 </html>

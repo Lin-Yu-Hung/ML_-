@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>第15章 Diffusion 擴散模型</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
 <style>
 :root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
 --blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
 --blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+:root[data-theme=dark]{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
 --blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
---blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}}
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
@@ -76,6 +81,8 @@ svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
 .ring{fill:none;stroke:var(--ink);stroke-width:1.8}
 @media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
 nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+#themeBtn{position:fixed;right:14px;bottom:14px;z-index:9;font:inherit;font-size:14px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+@media print{#themeBtn{display:none}}
 </style>
 </head>
 <body>
@@ -178,6 +185,13 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <script>
 function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
 window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+<script>
+(function(){var r=document.documentElement,b=document.createElement('button');
+b.type='button';b.id='themeBtn';
+function label(){b.textContent=r.getAttribute('data-theme')==='dark'?'☀️ 淺色':'🌙 深色'}
+b.onclick=function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}label()};
+label();document.body.appendChild(b)})();
 </script>
 </body>
 </html>
