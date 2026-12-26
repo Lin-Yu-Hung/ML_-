@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第13章 Logistic Regression</title>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
+--blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
+--blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+--blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
+h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
+h3{font-size:18px;margin:28px 0 8px}
+h4{font-size:16px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:24px}
+a{color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 12px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
+nav a{text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
+.b3{background:var(--red);color:#fff}
+.b2{background:var(--orange);color:#fff}
+.b1{background:var(--line);color:var(--ink)}
+.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
+.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
+.box>b:first-child{display:block;margin-bottom:2px}
+.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
+.memo{background:var(--green-bg);border-color:var(--green)}
+.tip{background:var(--blue-bg);border-color:var(--blue)}
+.warn{background:var(--red-bg);border-color:var(--red)}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-bg)}
+td.n,th.n{text-align:center;white-space:nowrap}
+tr.hl td{background:var(--yellow-bg);font-weight:700}
+.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
+code,pre{font-family:Consolas,"Courier New",monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
+/* SVG */
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.t{fill:var(--ink);font-size:14px}
+.ts{fill:var(--muted);font-size:12px}
+.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
+.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
+.bx.green{fill:var(--green-bg);stroke:var(--green)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.ln.thick{stroke-width:2.5}
+.ln.dash,.curve.dash{stroke-dasharray:7 5}
+.ln.dot{stroke-dasharray:2 4}
+.ln.blue-s{stroke:var(--blue)}
+.ln.orange-s{stroke:var(--orange)}
+.wire{stroke:var(--line);stroke-width:1.2}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1}
+.curve{fill:none;stroke-width:2.2}
+.curve.blue-s{stroke:var(--blue)}
+.curve.orange-s{stroke:var(--orange)}
+.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
+.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
+.street{fill:var(--yellow-bg)}
+.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
+nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<main>
+<h1 id="top">第 13 章｜Logistic Regression <span class="badge b2">常考</span></h1><p class="sub">考古紀錄：三年考古沒直接考</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html" class=cur>第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#hardsoft">了解軟性二元分類輸出機率的意義，和硬性分類的差別</a></li><li><a href="#calc">了解 Sigmoid 把分數映射到 0～1，並能從權重算出機率</a></li><li><a href="#prob">能區分機率與概似在固定條件上的差異</a></li><li><a href="#mle">了解最大概似估計找最佳權重的原理</a></li><li><a href="#ce">能說明取對數把連乘轉為相加的作用</a></li><li><a href="#avg">了解交叉熵對「很有把握卻猜錯」的懲罰，能算單筆與平均</a></li><li><a href="#gd">能計算給定權重下的分數、機率與梯度更新</a></li><li><a href="#gd">知道損失函數是凸函數且沒有閉式解</a></li><li><a href="#gd">能說明學習率對更新步伐的影響</a></li><li><a href="#reg13">了解正則化與提早停止防過擬合的作用</a></li></ol></div>
+<h2 id="lr">Logistic Regression <span class="badge b2">常考</span></h2>
+<p class="sub">三年考古沒直接考，但在範圍內，而且 cross-entropy 是老師標的重點。</p>
+<div class="box analogy"><b>生活比喻：降雨機率</b>不只說「會下雨／不會下雨」，而是說「降雨機率 70%」。醫療診斷、詐欺偵測也一樣：需要知道<b>有多大把握</b>，門檻可依風險自己調。</div>
+<div class="formula" id="sigmoid">s = wᵀx　→　θ(s) = 1 / (1 + e<sup>−s</sup>)　（把任何分數壓到 0～1）</div>
+<div class="fig" style="--fw:500px"><svg viewBox="0 0 500 200" role="img" aria-label="Sigmoid 函數曲線"><line x1="40.0" y1="170.0" x2="460.0" y2="170.0" class="axis"/><line x1="250.0" y1="170.0" x2="250.0" y2="20.0" class="axis"/><line x1="40.0" y1="20.0" x2="460.0" y2="20.0" class="grid"/><line x1="40.0" y1="95.0" x2="460.0" y2="95.0" class="grid"/><polyline points="40.0,169.6 47.0,169.5 54.0,169.4 61.0,169.3 68.0,169.2 75.0,169.0 82.0,168.8 89.0,168.5 96.0,168.2 103.0,167.8 110.0,167.3 117.0,166.7 124.0,166.0 131.0,165.2 138.0,164.1 145.0,162.9 152.0,161.4 159.0,159.6 166.0,157.5 173.0,155.0 180.0,152.1 187.0,148.7 194.0,144.8 201.0,140.3 208.0,135.3 215.0,129.7 222.0,123.5 229.0,116.8 236.0,109.8 243.0,102.5 250.0,95.0 257.0,87.5 264.0,80.2 271.0,73.2 278.0,66.5 285.0,60.3 292.0,54.7 299.0,49.7 306.0,45.2 313.0,41.3 320.0,37.9 327.0,35.0 334.0,32.5 341.0,30.4 348.0,28.6 355.0,27.1 362.0,25.9 369.0,24.8 376.0,24.0 383.0,23.3 390.0,22.7 397.0,22.2 404.0,21.8 411.0,21.5 418.0,21.2 425.0,21.0 432.0,20.8 439.0,20.7 446.0,20.6 453.0,20.5 460.0,20.4" class="curve blue-s"/><circle cx="250" cy="95.0" r="5" class="f-orange"/><text x="260.0" y="113.0" class="ts" text-anchor="start">s=0 → 0.5（最沒把握）</text><text x="34.0" y="24.0" class="ts" text-anchor="end">1</text><text x="34.0" y="174.0" class="ts" text-anchor="end">0</text><text x="397.0" y="14.0" class="ts" text-anchor="middle">很確定是 +1</text><text x="103.0" y="162.0" class="ts" text-anchor="middle">很確定是 −1</text><text x="250.0" y="190.0" class="ts" text-anchor="middle">分數 s = wᵀx →</text></svg></div>
+<p>性質：θ(0) = 0.5，θ(+∞) = 1，θ(−∞) = 0，1 − θ(s) = θ(−s)。</p>
+<h4 id="prob">機率 vs 概似（likelihood）</h4>
+<p><b>機率：</b>參數固定，問結果多可能。<b>概似：</b>結果已經看到，問<b>哪個參數</b>最可能產生它。<br>
+例：丟硬幣得「正正正反」，L = p³(1−p)。p = 0.5 → 0.0625；p = 0.75 → 0.105（最大）；p = 0.9 → 0.073。</p>
+<h4 id="ce">Cross-entropy 損失</h4>
+<div class="formula">loss = −[ y·ln p + (1−y)·ln(1−p) ]</div>
+<div class="tablewrap"><table>
+<tr><th>正解是 1，模型猜</th><th class="n">p = 0.9</th><th class="n">p = 0.6</th><th class="n">p = 0.1</th></tr>
+<tr><td>loss</td><td class="n">0.105</td><td class="n">0.511</td><td class="n">2.303</td></tr></table></div>
+<p>重點：<b>很有自信卻猜錯，罰得特別重</b>。最大化概似＝最小化 cross-entropy。取 log 是為了把連乘變連加、避免數字太小。</p>
+<h4 id="gd">訓練：梯度下降</h4>
+<div class="formula">w ← w − η∇E　（單筆資料、y∈{0,1} 時，梯度 = (p − y)·x）</div>
+<details><summary>手算一步：w = 0、x = 1、y = 1、η = 0.5</summary>
+<p>p = θ(0) = 0.5 → 梯度 = (0.5 − 1)×1 = −0.5 → 新 w = 0 − 0.5×(−0.5) = 0.25 → 新 p = θ(0.25) ≈ 0.562，loss 從 0.693 降到 0.576。</p></details>
+<ul>
+<li>η 太小收斂慢，太大會震盪。正則化 λ 太大會欠擬合。</li>
+<li>Logistic regression 的 loss 是<b>凸函數</b>，但沒有公式解，要迭代。</li>
+<li>停止條件：梯度夠小、改善很小、或達到迭代上限。</li>
+</ul>
+
+
+<h2 id="hardsoft">硬性分類 vs 軟性分類 <span class="badge b2">常考</span></h2>
+<div class="tablewrap"><table>
+<tr><th></th><th>硬性分類（如 PLA）</th><th>軟性分類（Logistic Regression）</th></tr>
+<tr><td>輸出</td><td>只回答 +1 或 −1</td><td>機率 P(+1|x)，介於 0～1</td></tr>
+<tr><td>目標</td><td>分錯的越少越好</td><td>讓已觀察結果的概似最大（＝交叉熵最小）</td></tr>
+</table></div>
+
+<h2 id="calc">從權重算到機率（課堂練習型）</h2>
+<p>兩步：先算分數 s = wᵀx，再代 Sigmoid。</p>
+<details><summary>練習：w₀ = −3、w₁ = 0.05（年齡）、w₂ = 1（抽菸=1）。60 歲抽菸者的機率？</summary>
+<p>s = −3 + 0.05×60 + 1×1 = 1 → p = 1/(1+e<sup>−1</sup>) ≈ 0.731。</p>
+<p>40 歲抽菸者：s = 0 → p = 0.5。60 歲不抽菸：s = 0 → p = 0.5。</p></details>
+
+<h2 id="avg">單筆與平均交叉熵、比較兩個模型</h2>
+<div class="tablewrap"><table>
+<tr><th>顧客（實際 y）</th><th class="n">甲 (1)</th><th class="n">乙 (0)</th><th class="n">丙 (1)</th><th class="n">概似（連乘）</th><th class="n">平均 loss</th></tr>
+<tr><td>A 模型預測 p</td><td class="n">0.8</td><td class="n">0.3</td><td class="n">0.9</td><td class="n" rowspan="2">0.8×0.7×0.9 = 0.504</td><td class="n" rowspan="2">0.228</td></tr>
+<tr><td>→ 給實際結果的機率</td><td class="n">0.8</td><td class="n">0.7</td><td class="n">0.9</td></tr>
+<tr><td>B 模型預測 p</td><td class="n">0.6</td><td class="n">0.4</td><td class="n">0.6</td><td class="n" rowspan="2">0.6³ = 0.216</td><td class="n" rowspan="2">0.511</td></tr>
+<tr><td>→ 給實際結果的機率</td><td class="n">0.6</td><td class="n">0.6</td><td class="n">0.6</td></tr>
+</table></div>
+<p>實際是 0 時要用 <b>1 − p</b>。A 的概似較大、平均 loss 較小，兩種說法是同一件事。</p>
+
+<h2 id="mle">為什麼「最大概似」能找到最好的權重？</h2>
+<div class="box memo"><b>背這段</b>概似代表「這組權重讓<b>已經發生的資料</b>出現的可能性」。概似越大，表示模型越能解釋觀察到的結果。各筆資料視為獨立，所以可以相乘；取 log 後變相加。</div>
+
+<h2 id="gradnote">梯度公式與第二個練習</h2>
+<div class="formula">∂loss/∂w = (p − y)·x　　（y 是 0 或 1）</div>
+<div class="box warn"><b>投影片小提醒</b>第 54 頁寫成 p(−y×x)。那一題剛好 p = 0.5，所以數字一樣；一般情況請用 (p − y)·x。</div>
+<details><summary>練習：同上一步，但實際是「未購買」y = 0</summary>
+<p>p = 0.5 → 梯度 = (0.5 − 0)×1 = 0.5 → 新 w = 0 − 0.5×0.5 = −0.25 → 新 p ≈ 0.438，loss ≈ 0.576。購買機率被往下修。</p></details>
+
+<h2 id="reg13">過擬合防範</h2>
+<p>loss 加上 L2 權重懲罰可避免權重過大。訓練 loss 下降不代表驗證表現變好，要看驗證集、適時提早停止。資料如果完全可分又不做正則化，權重可能無限變大。</p>
+
+<h2 id="think">老師的思考題</h2>
+<details><summary>為什麼要用 Sigmoid 把分數轉成機率？實務上有什麼好處？</summary><p>分數沒有範圍、難解讀；轉成 0～1 就代表把握程度，可以依風險調整門檻（例如癌症篩檢把門檻調低），也能做風險排序。</p></details>
+<details><summary>機率和概似有何不同？Logistic Regression 怎麼用最大概似找權重？</summary><p>機率是參數固定、比不同結果；概似是結果固定、比不同參數。LR 找讓訓練資料概似最大（交叉熵最小）的權重，用梯度下降逐步逼近。</p></details>
+<details><summary>猜錯又很有信心時 loss 為何急遽上升？梯度下降怎麼利用？</summary><p>loss 是 −ln(給實際結果的機率)，機率趨近 0 時 loss 趨近無限大。此時 |p − y| 接近 1，梯度大，權重被大幅修正。</p></details>
+
+<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 13 章了」，就會照上面的清單出題考你。</div>
+</main>
+<script>
+function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
+window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+</body>
+</html>

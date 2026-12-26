@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>期末複習 總覽</title>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
+--blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
+--blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+--blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
+h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
+h3{font-size:18px;margin:28px 0 8px}
+h4{font-size:16px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:24px}
+a{color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 12px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
+nav a{text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
+.b3{background:var(--red);color:#fff}
+.b2{background:var(--orange);color:#fff}
+.b1{background:var(--line);color:var(--ink)}
+.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
+.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
+.box>b:first-child{display:block;margin-bottom:2px}
+.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
+.memo{background:var(--green-bg);border-color:var(--green)}
+.tip{background:var(--blue-bg);border-color:var(--blue)}
+.warn{background:var(--red-bg);border-color:var(--red)}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-bg)}
+td.n,th.n{text-align:center;white-space:nowrap}
+tr.hl td{background:var(--yellow-bg);font-weight:700}
+.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
+code,pre{font-family:Consolas,"Courier New",monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
+/* SVG */
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.t{fill:var(--ink);font-size:14px}
+.ts{fill:var(--muted);font-size:12px}
+.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
+.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
+.bx.green{fill:var(--green-bg);stroke:var(--green)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.ln.thick{stroke-width:2.5}
+.ln.dash,.curve.dash{stroke-dasharray:7 5}
+.ln.dot{stroke-dasharray:2 4}
+.ln.blue-s{stroke:var(--blue)}
+.ln.orange-s{stroke:var(--orange)}
+.wire{stroke:var(--line);stroke-width:1.2}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1}
+.curve{fill:none;stroke-width:2.2}
+.curve.blue-s{stroke:var(--blue)}
+.curve.orange-s{stroke:var(--orange)}
+.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
+.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
+.street{fill:var(--yellow-bg)}
+.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
+nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<main>
+<h1>機器學習期末考｜70 分衝刺講義</h1><p class="sub">依 2022–2024 考古題與解答、第 12–19 章教材與學習指引整理</p><nav><a href="00_總覽.html" class=cur>總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box warn"><b>先確認考試範圍（很重要）</b>
+考古題裡有幾個大題<b>不在你給的第 12–19 章</b>：三個工作原理、反向傳播、黑盒子、CNN、RNN/LSTM、Transformer。光是 2024 年的 RNN 和 Transformer 就佔 <b>30 分</b>。請向老師或助教確認今年期末考不考這些。我把它們整理在最後的「<a href="附錄_考古範圍外.html#extra">保險區</a>」。</div><div class="box tip"><b>怎麼讀這份講義</b>
+<span class="badge b3">必考</span> 考古反覆出現或配分很高　<span class="badge b2">常考</span> 有考過或很可能考　<span class="badge b1">了解</span> 看過就好<br>
+<span class="badge yr">24・16分</span> 代表 2024 年考了 16 分。<br>
+黃色框是生活比喻（幫助理解），綠色框是可以直接背的答案（考卷上寫這個）。</div><h2 id="toc">章節目錄</h2><div class="tablewrap"><table><tr><th>章節</th><th class="n">重要度</th><th>考古紀錄</th></tr><tr><td><a href="第12章_深度學習優化.html">第 12 章　深度學習進階設計與優化</a></td><td class="n"><span class="badge b2">常考</span></td><td>2022 考過激活函數（7分）與四大模型應用；2023 考過模型應用</td></tr><tr><td><a href="第13章_邏輯迴歸.html">第 13 章　Logistic Regression</a></td><td class="n"><span class="badge b2">常考</span></td><td>三年考古沒直接考</td></tr><tr><td><a href="第14章_GAN與Autoencoder.html">第 14 章　GAN、Auto-encoder</a></td><td class="n"><span class="badge b3">必考</span></td><td>2022、2023 各 26 分（GAN）；2024 生成模型 9 分、Auto-encoder 15 分</td></tr><tr><td><a href="第15章_Diffusion.html">第 15 章　Diffusion 擴散模型</a></td><td class="n"><span class="badge b3">必考</span></td><td>2023 考 14 分；2024 生成模型 9 分</td></tr><tr><td><a href="第16章_SVM.html">第 16 章　線性支持向量機 SVM</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 16 分</td></tr><tr><td><a href="第17章_AdaBoost.html">第 17 章　Adaptive Boosting</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 15 分（手算三輪）</td></tr><tr><td><a href="第18章_生成式AI.html">第 18 章　Generative AI（翠玉白菜）</a></td><td class="n"><span class="badge b1">了解</span></td><td>三年考古沒出現</td></tr><tr><td><a href="第19章_決策樹.html">第 19 章　Decision Tree 決策樹</a></td><td class="n"><span class="badge b3">必考</span></td><td>2024 考 15 分（手算）</td></tr><tr><td><a href="附錄_考古範圍外.html">附錄　考古範圍外的主題</a></td><td class="n">看範圍</td><td>工作原理、CNN、RNN/LSTM、Transformer 等</td></tr></table></div><div class="box memo"><b>怎麼用</b>看完一章 → 回到 Claude 說「我看完第 N 章了」→ 作答 → 看批改結果。成績記在同一個資料夾的「進度表.md」。</div>
+<h2 id="map">考情分析：老師愛考什麼</h2>
+<div class="tablewrap"><table>
+<tr><th>主題</th><th class="n">章節</th><th class="n">2022</th><th class="n">2023</th><th class="n">2024</th><th class="n">重要度</th></tr>
+<tr><td><a href="第14章_GAN與Autoencoder.html#gan">GAN 生成對抗網路</a></td><td class="n">L14</td><td class="n">26</td><td class="n">26</td><td class="n" rowspan="2">9<br>(合併一題)</td><td class="n"><span class="badge b3">必考</span></td></tr>
+<tr><td><a href="第15章_Diffusion.html#diff">Diffusion 擴散模型</a></td><td class="n">L15</td><td class="n">—</td><td class="n">14</td><td class="n"><span class="badge b3">必考</span></td></tr>
+<tr><td><a href="第16章_SVM.html#svm">SVM（寫 QP 矩陣）</a></td><td class="n">L16</td><td class="n">—</td><td class="n">—</td><td class="n">16</td><td class="n"><span class="badge b3">必考</span></td></tr>
+<tr><td><a href="第19章_決策樹.html#tree">決策樹 C&amp;RT（手算）</a></td><td class="n">L19</td><td class="n">—</td><td class="n">—</td><td class="n">15</td><td class="n"><span class="badge b3">必考</span></td></tr>
+<tr><td><a href="第17章_AdaBoost.html#ada">AdaBoost（手算）</a></td><td class="n">L17</td><td class="n">—</td><td class="n">—</td><td class="n">15</td><td class="n"><span class="badge b3">必考</span></td></tr>
+<tr><td><a href="第14章_GAN與Autoencoder.html#ae">Auto-encoder</a></td><td class="n">L14</td><td class="n">—</td><td class="n">—</td><td class="n">15</td><td class="n"><span class="badge b3">必考</span></td></tr>
+<tr><td><a href="第12章_深度學習優化.html#l12">激活函數、過擬合、優化</a></td><td class="n">L12</td><td class="n">7</td><td class="n">—</td><td class="n">—</td><td class="n"><span class="badge b2">常考</span></td></tr>
+<tr><td><a href="第12章_深度學習優化.html#models">DNN/CNN/RNN 適用問題與應用</a></td><td class="n">L12</td><td class="n">21</td><td class="n">8+11</td><td class="n">—</td><td class="n"><span class="badge b2">常考</span></td></tr>
+<tr><td><a href="第13章_邏輯迴歸.html#lr">Logistic Regression</a></td><td class="n">L13</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n"><span class="badge b2">常考</span></td></tr>
+<tr><td><a href="第18章_生成式AI.html">Generative AI 概念</a></td><td class="n">L18</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n"><span class="badge b1">了解</span></td></tr>
+<tr><td>（保險）<a href="附錄_考古範圍外.html#p3">三工作原理＋反向傳播</a></td><td class="n">範圍外?</td><td class="n">12</td><td class="n">10</td><td class="n">—</td><td class="n">看範圍</td></tr>
+<tr><td>（保險）<a href="附錄_考古範圍外.html#blackbox">深度學習不是黑盒子</a></td><td class="n">範圍外?</td><td class="n">8</td><td class="n">9</td><td class="n">—</td><td class="n">看範圍</td></tr>
+<tr><td>（保險）<a href="附錄_考古範圍外.html#cnn">CNN</a></td><td class="n">範圍外?</td><td class="n">16</td><td class="n">11</td><td class="n">—</td><td class="n">看範圍</td></tr>
+<tr><td>（保險）<a href="附錄_考古範圍外.html#rnn">RNN／LSTM</a></td><td class="n">範圍外?</td><td class="n">10</td><td class="n">11</td><td class="n">15</td><td class="n">看範圍</td></tr>
+<tr><td>（保險）<a href="附錄_考古範圍外.html#trans">Transformer</a></td><td class="n">範圍外?</td><td class="n">—</td><td class="n">—</td><td class="n">15</td><td class="n">看範圍</td></tr>
+</table></div>
+<p class="sub">註：2023 那份的檔名是 FinalExam，但考卷上方印的是「Midterm」。</p>
+
+<h3>四種題型</h3>
+<div class="tablewrap"><table>
+<tr><th>題型</th><th>長相</th><th>答題訣竅</th></tr>
+<tr><td><b>說明／解釋</b>（最多）</td><td>「試說明…為何需要…」「優缺點」</td><td>先一句定義 → 怎麼運作 → 為什麼。關鍵字要寫出來。</td></tr>
+<tr><td><b>畫架構圖＋標參數</b></td><td>「畫出 DNN／LSTM，標出要學的參數」</td><td>圖要標輸入、輸出、維度、權重位置。</td></tr>
+<tr><td><b>情境設計</b></td><td>預測天氣、製程 CPK、語音生圖</td><td>輸入是什麼 → 用什麼模型 → 輸出是什麼。</td></tr>
+<tr><td><b>手算／寫矩陣</b>（2024 出現）</td><td>建決策樹、跑 AdaBoost、寫 SVM 的 Q,p,A,c</td><td>套路固定，每一步都寫出來。</td></tr>
+</table></div>
+
+<div class="box memo"><b>70 分攻略（用 2024 考卷試算）</b>
+SVM 16 ＋ 決策樹 15 ＋ AdaBoost 15 ＋ Auto-encoder 15 ＋ 生成模型 9 ＝ <b>剛好 70 分</b>，全部都在第 12–19 章內。<br>
+但今年題目不一定一樣，所以 GAN、Diffusion、L12、L13 也要顧，當作安全邊際。<br>
+<b>建議順序：</b>① Auto-encoder（內容最少）→ ② GAN＋Diffusion → ③ SVM → 決策樹 → AdaBoost → ④ L12＋L13 → ⑤ 保險區（確認範圍後）。</div>
+
+
+<h2 id="card">必背公式卡（考前 10 秒掃一遍）</h2>
+<div class="tablewrap"><table>
+<tr><th>主題</th><th>公式／口訣</th></tr>
+<tr><td>GAN</td><td>min<sub>G</sub> max<sub>D</sub> E[log D(x)] + E[log(1−D(G(z)))]；先固定 G 練 D，再固定 D 練 G</td></tr>
+<tr><td>Diffusion</td><td>x<sub>t</sub> = √ᾱ<sub>t</sub>x<sub>0</sub> + √(1−ᾱ<sub>t</sub>)ε；猜雜訊 → 減掉；FID↓、CLIP↑</td></tr>
+<tr><td>SVM</td><td>min ½wᵀw，y(wᵀx+b) ≥ 1；margin = 1/‖w‖；Q = diag(0,1,1)、p = 0、A 列 = y[1, x]、c = 1</td></tr>
+<tr><td>Gini</td><td>1 − Σp²；兩類 = 2ab/(a+b)²；加權平均取最小</td></tr>
+<tr><td>AdaBoost</td><td>◆ = √((1−ε)/ε)；錯×◆、對÷◆；α = ln◆；G = sign(Σαg)</td></tr>
+<tr><td>Auto-encoder</td><td>Σ‖x − x̂‖²；用途＝降維</td></tr>
+<tr><td>Logistic</td><td>θ(s) = 1/(1+e<sup>−s</sup>)；loss = −[y ln p + (1−y) ln(1−p)]</td></tr>
+<tr><td>優化器</td><td>Adam = Momentum + RMSProp</td></tr>
+<tr><td>DNN 參數量</td><td>Σ (前層+1) × 本層</td></tr>
+<tr><td>Attention</td><td>softmax(QKᵀ/√d<sub>k</sub>)V</td></tr>
+</table></div>
+
+
+<h2 id="quiz">考前自測（先在腦中回答，再點開）</h2>
+<details><summary>1. GAN 的生成器輸入、輸出各是什麼？</summary><p>輸入隨機向量，輸出影像。</p></details>
+<details><summary>2. 只用判別器生成的兩個困難？</summary><p>需要大量高品質假樣本；要窮舉所有可能影像，運算量太大。</p></details>
+<details><summary>3. 什麼是 mode collapse？</summary><p>生成器只產生少數幾種樣本，失去多樣性。</p></details>
+<details><summary>4. Diffusion 的 Noise Predictor 輸入與輸出？</summary><p>輸入：雜訊圖＋步數 t（可加條件）；輸出：預測的雜訊。</p></details>
+<details><summary>5. FID 和 CLIP Score 哪個越大越好？</summary><p>CLIP Score 越大越好；FID 越小越好。</p></details>
+<details><summary>6. 為何 SVM 要最大化 margin？</summary><p>容忍雜訊、較不過擬合、泛化較好。</p></details>
+<details><summary>7. 移除一個非 support vector 的點，SVM 邊界會變嗎？</summary><p>不會。</p></details>
+<details><summary>8. 一個節點有 3 個 A、1 個 B，Gini 是多少？</summary><p>2×3×1 / 4² = 3/8。</p></details>
+<details><summary>9. 決策樹怎麼避免過擬合？</summary><p>剪枝：最小化 E<sub>in</sub> + λ×葉子數。</p></details>
+<details><summary>10. AdaBoost 中 ε = 0.5 的分類器權重是多少？</summary><p>α = ln 1 = 0。</p></details>
+<details><summary>11. ε = 0.2 時 ◆ 和 α？</summary><p>◆ = 2，α = ln 2 ≈ 0.693。</p></details>
+<details><summary>12. Auto-encoder 需要標籤嗎？</summary><p>不需要，以輸入本身當目標。</p></details>
+<details><summary>13. 訓練 loss 一直降、驗證 loss 回升，說出三個解法。</summary><p>資料擴增、Dropout、L2、Early stopping、簡化模型（任三）。</p></details>
+<details><summary>14. RMSProp 改善了 Adagrad 什麼問題？</summary><p>學習步伐單調遞減、最後幾乎不更新。</p></details>
+<details><summary>15. Dropout 測試時怎麼做？</summary><p>不丟神經元，權重乘 (1−p)。</p></details>
+<details><summary>16. 猜錯又很有自信，cross-entropy 會怎樣？</summary><p>loss 非常大。</p></details>
+<details><summary>17. 4-3-3-3 的 DNN 有幾個參數？</summary><p>39。</p></details>
+
+<h3>進考場前的檢查清單</h3>
+<ul>
+<li>GAN 六小題能不看講義寫出來</li>
+<li>Diffusion 五小題能寫出來</li>
+<li>SVM 模板、Gini 快速算法、AdaBoost 五步，各親手算過一次練習題</li>
+<li>Auto-encoder 三句話</li>
+<li>手算題把每一步都寫出來（2024 考卷要求逐步、逐輪寫出過程）</li>
+<li>先寫有把握的題，再回頭寫不熟的</li>
+</ul>
+
+
+</main>
+<script>
+function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
+window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+</body>
+</html>

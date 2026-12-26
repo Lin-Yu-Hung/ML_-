@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第18章 Generative AI（翠玉白菜）</title>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
+--blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
+--blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+--blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
+h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
+h3{font-size:18px;margin:28px 0 8px}
+h4{font-size:16px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:24px}
+a{color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 12px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
+nav a{text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
+.b3{background:var(--red);color:#fff}
+.b2{background:var(--orange);color:#fff}
+.b1{background:var(--line);color:var(--ink)}
+.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
+.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
+.box>b:first-child{display:block;margin-bottom:2px}
+.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
+.memo{background:var(--green-bg);border-color:var(--green)}
+.tip{background:var(--blue-bg);border-color:var(--blue)}
+.warn{background:var(--red-bg);border-color:var(--red)}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-bg)}
+td.n,th.n{text-align:center;white-space:nowrap}
+tr.hl td{background:var(--yellow-bg);font-weight:700}
+.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
+code,pre{font-family:Consolas,"Courier New",monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
+/* SVG */
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.t{fill:var(--ink);font-size:14px}
+.ts{fill:var(--muted);font-size:12px}
+.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
+.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
+.bx.green{fill:var(--green-bg);stroke:var(--green)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.ln.thick{stroke-width:2.5}
+.ln.dash,.curve.dash{stroke-dasharray:7 5}
+.ln.dot{stroke-dasharray:2 4}
+.ln.blue-s{stroke:var(--blue)}
+.ln.orange-s{stroke:var(--orange)}
+.wire{stroke:var(--line);stroke-width:1.2}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1}
+.curve{fill:none;stroke-width:2.2}
+.curve.blue-s{stroke:var(--blue)}
+.curve.orange-s{stroke:var(--orange)}
+.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
+.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
+.street{fill:var(--yellow-bg)}
+.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
+nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<main>
+<h1 id="top">第 18 章｜Generative AI（翠玉白菜） <span class="badge b1">了解</span></h1><p class="sub">考古紀錄：三年考古沒出現</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html" class=cur>第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#museum">能舉例說明傳統展覽「看得見卻看不懂」的問題</a></li><li><a href="#jade">能說明工匠如何利用玉石色澤與裂紋刻出白菜</a></li><li><a href="#jade">能比較玉匠順紋雕刻與 AI 生成影像的異同</a></li><li><a href="#three">能分辨館藏原件、數位紀錄與 AI 生成創作</a></li><li><a href="#truth">能分辨導覽內容是有史料根據還是想像，並說明 AI 修掉裂紋會失去什麼</a></li><li><a href="#guide">能針對同一件文物為不同觀眾寫導覽</a></li><li><a href="#curate">能根據觀眾提問提出一項策展調整並說明理由</a></li><li><a href="#thinking">能用翠玉白菜說明類比思維與系統思維的差別</a></li><li><a href="#token">能舉例說明大語言模型如何預測下一個詞元</a></li><li><a href="#vit">能比較 ViT 與 Video Transformer 可取得的線索</a></li><li><a href="#vit">能用物體轉動說明世界模型如何預測下一刻</a></li></ol></div>
+<h2 id="museum">起點：博物館遇到的三個問題</h2>
+<ol>
+<li><b>文物看得到卻看不懂：</b>只停在視覺感受，背後的歷史和工藝傳不出去。</li>
+<li><b>檔案資料量龐大：</b>數位化速度超過人力能整理解讀的速度。</li>
+<li><b>年輕世代參與下降：</b>靜態文字解說吸引不了數位原生世代。</li>
+</ol>
+<p>AI 讓檔案資料具備四種能力：<b>可搜尋、可理解、可互動、可生成</b>。</p>
+
+<h2 id="jade">翠玉白菜：順應材料生成作品</h2>
+<div class="box analogy"><b>核心比喻</b>工匠不是先想好白菜再雕，而是看到翡翠原石後，順著色澤、紋理、雜質去「生成」作品。</div>
+<div class="tablewrap"><table>
+<tr><th>玉石特徵</th><th>雕成</th><th>理由</th></tr>
+<tr><td>綠色部分</td><td>菜葉</td><td>顏色本來就像葉子</td></tr>
+<tr><td>白色部分</td><td>菜梗</td><td>顏色本來就像菜梗</td></tr>
+<tr><td>裂紋、雜質</td><td>葉脈與自然感</td><td>把瑕疵變成神來之筆</td></tr>
+</table></div>
+<div class="box memo"><b>玉匠 vs 生成式 AI</b>
+<b>相同：</b>都是順應材料／資料的特徵來生成，成品是「人 × 材料」共同產物。<br>
+<b>不同：</b>工匠用雕刻手法控制實體玉石；AI 依資料分布生成影像，人用 prompt 表達意圖和方向。</div>
+
+<h2 id="three">原件、數位紀錄、AI 生成怎麼分？<span class="badge b2">常考</span></h2>
+<div class="tablewrap"><table>
+<tr><th>類型</th><th>是什麼</th><th>能當史料嗎</th></tr>
+<tr><td>館藏原件</td><td>故宮收藏的清代玉雕</td><td>是</td></tr>
+<tr><td>數位紀錄</td><td>掃描、拍攝的典藏檔，忠實記錄原件</td><td>可作依據</td></tr>
+<tr><td>AI 生成</td><td>新創版本（如賽博龐克白菜）</td><td>否，是再創作</td></tr>
+</table></div>
+
+<h2 id="guide">不同觀眾、不同導覽 <span class="badge b2">常考</span></h2>
+<p>同一個問題「你為什麼是一棵白菜？」</p>
+<div class="tablewrap"><table>
+<tr><th>觀眾</th><th>回答方向</th><th>範例</th></tr>
+<tr><td>小朋友</td><td>卡通故事化</td><td>「我身上住著小蟲朋友，代表大家祝福主人生很多寶寶！」</td></tr>
+<tr><td>學者研究者</td><td>玉雕工藝與材料學</td><td>「利用翡翠天然色帶分配葉與梗，裂紋融入葉脈。」</td></tr>
+<tr><td>外國觀光客</td><td>東方文化象徵</td><td>「白菜象徵清白，螽斯象徵多子多孫。」</td></tr>
+</table></div>
+<p>比起展櫃文字：能回應追問、依對象調整深淺。</p>
+
+<h2 id="curate">策展調整</h2>
+<p>AI 可分析停留時間、表情、提問、視線，調整<b>動線、燈光、解說深度、故事節奏</b>。</p>
+<div class="box memo"><b>舉例（作答要附理由）</b>很多人追問白菜上的昆蟲 → 在展櫃旁加放大圖和昆蟲解說，因為提問顯示觀眾看得到但看不懂。</div>
+<p><b>只看停留時間會誤判：</b>停很久可能是看不懂或在排隊；停很短可能是小孩看不到、行動不便、人太擠。要搭配提問等其他線索。</p>
+
+<h2 id="truth">分辨史料與想像</h2>
+<ul>
+<li><b>AI 把裂紋修掉</b>，觀眾會錯過工匠「化瑕為美」的巧思（葉脈與自然感），也失去真實性。</li>
+<li><b>虛擬玉匠說往事</b>：明確標示哪些有館藏資料根據、哪些是想像情節，並附出處。</li>
+<li>當 AI 版本比真品更精細、還會說話時，「什麼才是真正的文化資產」值得思考。</li>
+</ul>
+
+<h2 id="token">LLM：預測下一個詞元（Token）<span class="badge b2">常考</span></h2>
+<p>LLM 的訓練核心就是「預測下一個 Token」。練習：「翠玉白菜的葉子是…」</p>
+<div class="tablewrap"><table>
+<tr><th>接法</th><th>對照原件</th></tr>
+<tr><td>「…用翡翠原石綠色的部分雕成的」</td><td>符合</td></tr>
+<tr><td>「…用真的白菜葉風乾做成的」</td><td>不符合，語句通順但是錯的</td></tr>
+</table></div>
+<p>所以生成內容要<b>查核</b>。</p>
+<ul>
+<li>規模大到一定程度，會出現<b>湧現能力（Emergent Abilities）</b>：推理、類比、抽象化。</li>
+<li>訓練資料是整個人類文明的語言痕跡；Transformer 壓縮其中的統計規律。</li>
+<li><b>世界模型（World Model）</b>：模型內部對世界形成的抽象模擬。智慧是否就是高維度的壓縮能力，是值得思考的問題。</li>
+</ul>
+
+<h2 id="vit">ViT、Video Transformer、世界模型 <span class="badge b2">常考</span></h2>
+<div class="tablewrap"><table>
+<tr><th></th><th>看什麼</th><th>拿得到的線索</th></tr>
+<tr><td>LLM</td><td>文字</td><td>概念之間的關聯</td></tr>
+<tr><td>ViT</td><td>單張影像</td><td>形狀、顏色、紋理、<b>空間</b>位置</td></tr>
+<tr><td>Video Transformer</td><td>連續畫面</td><td><b>時間</b>上的變化、動作、始末</td></tr>
+</table></div>
+<div class="box memo"><b>轉動的例子</b>單張照片只知道玉石現在的樣子，判斷不出往哪個方向轉。連續畫面看得到位置怎麼變 → 知道轉動方向和速度 → 能<b>預測下一刻的狀態</b>，這就是世界模型。</div>
+
+<h2 id="thinking">類比思維、系統思維、六種能力</h2>
+<div class="tablewrap"><table>
+<tr><th>思維</th><th>意思</th><th>翠玉白菜例子</th></tr>
+<tr><td>類比思維</td><td>找不同領域的相似結構</td><td>玉匠順紋理 ↔ AI 順資料分布</td></tr>
+<tr><td>系統思維</td><td>不只看單點技術，看整個社會系統怎麼改變</td><td>AI 導覽會不會改變博物館、教育、文化？</td></tr>
+<tr><td>趨勢外推</td><td>照現在發展下去會怎樣</td><td>能生成圖 → 能生成文化、歷史？</td></tr>
+</table></div>
+<p>高層次思考是從「現象」走向「結構」，再把科技放回人文裡看。六種能力：<b>跨領域知識、抽象化、類比、系統思維、哲學思考、敘事</b>。</p>
+
+<h2 id="think">老師的思考題</h2>
+<details><summary>玉匠雕刻與 AI 生成影像有何相似？人各扮演什麼角色？</summary><p>都順著材料／資料特徵生成。玉匠用手藝表達意圖；使用者用提示詞表達意圖，並負責挑選和查核。</p></details>
+<details><summary>AI 白菜如何對三類觀眾解說？比傳統展示好在哪？</summary><p>小朋友用卡通故事、學者談工藝材料、外國觀光客談文化象徵。能互動、回應疑問、依需求調整。</p></details>
+<details><summary>LLM、ViT、Video Transformer 如何幫 AI 理解世界？為何要結合？</summary><p>LLM 給概念關聯、ViT 給空間特徵、Video Transformer 給時間變化，互相補足，才能建構世界模型。</p></details>
+
+<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 18 章了」，就會照上面的清單出題考你。</div>
+</main>
+<script>
+function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
+window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+</body>
+</html>

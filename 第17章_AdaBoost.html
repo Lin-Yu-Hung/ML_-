@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第17章 Adaptive Boosting</title>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1c1c1e;--muted:#5f5f66;--line:#ddd9d0;--grid:#e8e5de;
+--blue:#257de0;--orange:#f47230;--green:#008a17;--red:#d33;--yellow:#f2a600;
+--blue-bg:#e8f2fd;--orange-bg:#fdeee4;--green-bg:#e7f5e9;--yellow-bg:#fff5d4;--red-bg:#fdeaea;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151516;--panel:#1f1f21;--ink:#ececee;--muted:#a3a3aa;--line:#3a3a3f;--grid:#2e2e33;
+--blue:#4d9bf0;--orange:#ef7a3c;--green:#35b84a;--red:#f06a6a;--yellow:#e0a020;
+--blue-bg:#17283c;--orange-bg:#3a2417;--green-bg:#17301d;--yellow-bg:#332a10;--red-bg:#3a1c1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.35;margin:8px 0 4px}
+h2{font-size:23px;margin:48px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--blue)}
+h3{font-size:18px;margin:28px 0 8px}
+h4{font-size:16px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:24px}
+a{color:var(--blue)}
+.sub{color:var(--muted);margin:0 0 12px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px}
+nav a{text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;line-height:1.7;white-space:nowrap}
+.b3{background:var(--red);color:#fff}
+.b2{background:var(--orange);color:#fff}
+.b1{background:var(--line);color:var(--ink)}
+.yr{border:1px solid var(--line);background:var(--panel);font-weight:600}
+.box{border-radius:10px;padding:10px 16px;margin:12px 0;border-left:5px solid}
+.box>b:first-child{display:block;margin-bottom:2px}
+.analogy{background:var(--yellow-bg);border-color:var(--yellow)}
+.memo{background:var(--green-bg);border-color:var(--green)}
+.tip{background:var(--blue-bg);border-color:var(--blue)}
+.warn{background:var(--red-bg);border-color:var(--red)}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-bg)}
+td.n,th.n{text-align:center;white-space:nowrap}
+tr.hl td{background:var(--yellow-bg);font-weight:700}
+.formula{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;text-align:center;font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:17px;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+.fig{overflow-x:auto;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg{display:block;margin:0 auto;width:100%;max-width:var(--fw);min-width:min(var(--fw),540px);height:auto}
+code,pre{font-family:Consolas,"Courier New",monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;margin:10px 8px 0 0}
+/* SVG */
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.t{fill:var(--ink);font-size:14px}
+.ts{fill:var(--muted);font-size:12px}
+.bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.bx.blue{fill:var(--blue-bg);stroke:var(--blue)}
+.bx.orange{fill:var(--orange-bg);stroke:var(--orange)}
+.bx.green{fill:var(--green-bg);stroke:var(--green)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.ln.thick{stroke-width:2.5}
+.ln.dash,.curve.dash{stroke-dasharray:7 5}
+.ln.dot{stroke-dasharray:2 4}
+.ln.blue-s{stroke:var(--blue)}
+.ln.orange-s{stroke:var(--orange)}
+.wire{stroke:var(--line);stroke-width:1.2}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1}
+.curve{fill:none;stroke-width:2.2}
+.curve.blue-s{stroke:var(--blue)}
+.curve.orange-s{stroke:var(--orange)}
+.f-blue{fill:var(--blue)}.f-orange{fill:var(--orange)}.f-green{fill:var(--green)}.f-yellow{fill:var(--yellow)}
+.f-red{fill:var(--red)}.f-panel{fill:var(--panel)}.f-noise{fill:var(--muted)}.f-soft{fill:var(--blue);opacity:.45}
+.street{fill:var(--yellow-bg)}
+.ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+@media print{nav,.btn{display:none}body{font-size:13px}.fig,.box,details,table{break-inside:avoid}.fig svg{min-width:0}}
+nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
+<main>
+<h1 id="top">第 17 章｜Adaptive Boosting <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算三輪）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html" class=cur>第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#roles">了解 Boosting 把弱分類器組成強分類器的動機</a></li><li><a href="#roles">能說明學生、老師、班級的角色分工</a></li><li><a href="#ada-steps">能完整手算 AdaBoost 三輪</a></li><li><a href="#ada-concept">能說明重新加權如何學到多樣化分類器、為何像隨機猜</a></li><li><a href="#ada-concept">能說明為何不能均等投票、表現越好權重越大</a></li><li><a href="#ada-concept">知道一錯三對的新權重比例、ε=1/2 的投票權重</a></li><li><a href="#stump">了解決策樹樁只用單一特徵做水平或垂直切分</a></li><li><a href="#why-stump">能說明 AdaBoost-Stump 兼顧非線性與高效率的原因</a></li><li><a href="#maxfeat">知道最多會用到幾個特徵</a></li><li><a href="#family">了解 XGBoost、LightGBM 等都源自 Boosting</a></li><li><a href="#ada-concept">能比較 Bagging 與 AdaBoost</a></li></ol></div>
+<h2 id="ada">AdaBoost <span class="badge b3">必考</span><span class="badge yr">24・15分</span></h2>
+
+<div class="box analogy"><b>生活比喻：三個臭皮匠＋錯題本</b>
+第一位家教教完，你把<b>錯的題目貼星號</b>（權重變大）。第二位家教專攻星號題，錯的再貼星號。最後三位一起投票，<b>越準的人票越重</b>。每個人單獨都很弱，合起來很強。</div>
+
+<div class="box memo" id="ada-steps"><b>五步公式（一定要背）</b>
+<ol start="0">
+<li>一開始每筆資料權重 u = 1/N</li>
+<li>挑<b>加權錯誤率最小</b>的弱分類器 g<sub>t</sub></li>
+<li>ε<sub>t</sub> = 分錯資料的權重和 ÷ 全部權重和</li>
+<li>◆<sub>t</sub> = √( (1 − ε<sub>t</sub>) / ε<sub>t</sub> )</li>
+<li>分<b>錯</b>的權重 <b>× ◆</b>，分<b>對</b>的權重 <b>÷ ◆</b></li>
+<li>α<sub>t</sub> = ln ◆<sub>t</sub>　→　最後 G(x) = sign( Σ α<sub>t</sub> g<sub>t</sub>(x) )</li>
+</ol></div>
+
+<p id="stump"><b>Decision stump（決策樹樁）</b>＝只切一刀：「某個特徵 &gt; 門檻就判 +1（或反過來判 −1）」。要決定三件事：哪個特徵、門檻、方向。在平面上就是一條水平或垂直線。門檻只要試相鄰兩值的中點，<b>兩個方向都要試</b>。</p>
+
+<h3>2024 原題完整解</h3>
+<p>5 筆資料 (X,Y)：#1 (2,1) +1、#2 (1,3) −1、#3 (4,7) +1、#4 (5,6) −1、#5 (3,3) +1。初始權重各 0.2。</p>
+<div class="fig" style="--fw:440px"><svg viewBox="0 0 440 345" role="img" aria-label="AdaBoost 考題的五個資料點與三條決策樹樁切線"><line x1="45.0" y1="300.0" x2="45.0" y2="20.0" class="grid"/><text x="45.0" y="318.0" class="ts" text-anchor="middle">0</text><line x1="105.0" y1="300.0" x2="105.0" y2="20.0" class="grid"/><text x="105.0" y="318.0" class="ts" text-anchor="middle">1</text><line x1="165.0" y1="300.0" x2="165.0" y2="20.0" class="grid"/><text x="165.0" y="318.0" class="ts" text-anchor="middle">2</text><line x1="225.0" y1="300.0" x2="225.0" y2="20.0" class="grid"/><text x="225.0" y="318.0" class="ts" text-anchor="middle">3</text><line x1="285.0" y1="300.0" x2="285.0" y2="20.0" class="grid"/><text x="285.0" y="318.0" class="ts" text-anchor="middle">4</text><line x1="345.0" y1="300.0" x2="345.0" y2="20.0" class="grid"/><text x="345.0" y="318.0" class="ts" text-anchor="middle">5</text><line x1="405.0" y1="300.0" x2="405.0" y2="20.0" class="grid"/><text x="405.0" y="318.0" class="ts" text-anchor="middle">6</text><line x1="45.0" y1="300.0" x2="405.0" y2="300.0" class="grid"/><text x="33.0" y="304.0" class="ts" text-anchor="middle">0</text><line x1="45.0" y1="230.0" x2="405.0" y2="230.0" class="grid"/><text x="33.0" y="234.0" class="ts" text-anchor="middle">2</text><line x1="45.0" y1="160.0" x2="405.0" y2="160.0" class="grid"/><text x="33.0" y="164.0" class="ts" text-anchor="middle">4</text><line x1="45.0" y1="90.0" x2="405.0" y2="90.0" class="grid"/><text x="33.0" y="94.0" class="ts" text-anchor="middle">6</text><line x1="45.0" y1="20.0" x2="405.0" y2="20.0" class="grid"/><text x="33.0" y="24.0" class="ts" text-anchor="middle">8</text><line x1="315.0" y1="300.0" x2="315.0" y2="20.0" class="ln dash blue-s"/><text x="319.0" y="22.0" class="ts" text-anchor="start">g₁: X=4.5</text><line x1="135.0" y1="300.0" x2="135.0" y2="20.0" class="ln dash orange-s"/><text x="139.0" y="22.0" class="ts" text-anchor="start">g₂: X=1.5</text><line x1="45.0" y1="72.5" x2="405.0" y2="72.5" class="ln dash"/><text x="405.0" y="66.5" class="ts" text-anchor="end">g₃: Y=6.5</text><circle cx="165" cy="265" r="9" class="f-blue"/><text x="178.0" y="270.0" class="ts" text-anchor="start">#1 +1</text><rect x="96" y="186" width="18" height="18" class="f-orange"/><text x="92.0" y="200.0" class="ts" text-anchor="end">#2 -1</text><circle cx="285" cy="55" r="9" class="f-blue"/><text x="272.0" y="47.0" class="ts" text-anchor="end">#3 +1</text><rect x="336" y="81" width="18" height="18" class="f-orange"/><text x="358.0" y="95.0" class="ts" text-anchor="start">#4 -1</text><circle cx="225" cy="195" r="9" class="f-blue"/><text x="238.0" y="200.0" class="ts" text-anchor="start">#5 +1</text><text x="225.0" y="336.0" class="ts" text-anchor="middle">圓形＝+1　方形＝−1</text></svg></div>
+<div class="tablewrap"><table>
+<tr><th class="n">輪</th><th>弱分類器 g</th><th class="n">g 對 #1～#5 的預測</th><th class="n">分錯</th><th class="n">ε</th><th class="n">◆</th><th class="n">α</th></tr>
+<tr><td class="n">1</td><td>X ≤ 4.5 → +1，否則 −1</td><td class="n">+ + + − +</td><td class="n">#2</td><td class="n">0.2</td><td class="n">2</td><td class="n">0.693</td></tr>
+<tr><td class="n">2</td><td>X &gt; 1.5 → +1，否則 −1</td><td class="n">+ − + + +</td><td class="n">#4</td><td class="n">0.1/0.8 = 0.125</td><td class="n">√7 ≈ 2.646</td><td class="n">0.973</td></tr>
+<tr><td class="n">3</td><td>Y &gt; 6.5 → +1，否則 −1</td><td class="n">− − + − −</td><td class="n">#1、#5</td><td class="n">≈0.143</td><td class="n">≈2.449</td><td class="n">0.896</td></tr>
+</table></div>
+<div class="tablewrap"><table>
+<tr><th>權重</th><th class="n">#1</th><th class="n">#2</th><th class="n">#3</th><th class="n">#4</th><th class="n">#5</th><th class="n">總和</th></tr>
+<tr><td>起始</td><td class="n">0.2</td><td class="n">0.2</td><td class="n">0.2</td><td class="n">0.2</td><td class="n">0.2</td><td class="n">1.0</td></tr>
+<tr><td>第 1 輪後</td><td class="n">0.1</td><td class="n">0.4</td><td class="n">0.1</td><td class="n">0.1</td><td class="n">0.1</td><td class="n">0.8</td></tr>
+<tr><td>第 2 輪後</td><td class="n">0.0378</td><td class="n">0.1512</td><td class="n">0.0378</td><td class="n">0.2646</td><td class="n">0.0378</td><td class="n">0.529</td></tr>
+<tr><td>第 3 輪後</td><td class="n">0.0926</td><td class="n">0.0617</td><td class="n">0.0154</td><td class="n">0.1080</td><td class="n">0.0926</td><td class="n">0.370</td></tr>
+</table></div>
+<div class="fig" style="--fw:650px"><svg viewBox="0 0 650 400" role="img" aria-label="AdaBoost 每一輪的資料權重，分錯的資料圓圈變大"><text x="170.0" y="18.0" class="t" text-anchor="middle">#1（+1）</text><text x="275.0" y="18.0" class="t" text-anchor="middle">#2（-1）</text><text x="380.0" y="18.0" class="t" text-anchor="middle">#3（+1）</text><text x="485.0" y="18.0" class="t" text-anchor="middle">#4（-1）</text><text x="590.0" y="18.0" class="t" text-anchor="middle">#5（+1）</text><text x="10.0" y="73.0" class="t" text-anchor="start">起始</text><circle cx="170" cy="68" r="20.1" class="f-soft"/><text x="170.0" y="114.0" class="ts" text-anchor="middle">0.2</text><circle cx="275" cy="68" r="20.1" class="f-soft"/><text x="275.0" y="114.0" class="ts" text-anchor="middle">0.2</text><circle cx="380" cy="68" r="20.1" class="f-soft"/><text x="380.0" y="114.0" class="ts" text-anchor="middle">0.2</text><circle cx="485" cy="68" r="20.1" class="f-soft"/><text x="485.0" y="114.0" class="ts" text-anchor="middle">0.2</text><circle cx="590" cy="68" r="20.1" class="f-soft"/><text x="590.0" y="114.0" class="ts" text-anchor="middle">0.2</text><text x="10.0" y="165.0" class="t" text-anchor="start">第 1 輪後</text><circle cx="170" cy="160" r="15.9" class="f-soft"/><text x="170.0" y="206.0" class="ts" text-anchor="middle">0.1</text><circle cx="275" cy="160" r="31.8" class="f-red"/><text x="275.0" y="206.0" class="ts" text-anchor="middle">0.4　✗</text><circle cx="380" cy="160" r="15.9" class="f-soft"/><text x="380.0" y="206.0" class="ts" text-anchor="middle">0.1</text><circle cx="485" cy="160" r="15.9" class="f-soft"/><text x="485.0" y="206.0" class="ts" text-anchor="middle">0.1</text><circle cx="590" cy="160" r="15.9" class="f-soft"/><text x="590.0" y="206.0" class="ts" text-anchor="middle">0.1</text><text x="10.0" y="257.0" class="t" text-anchor="start">第 2 輪後</text><circle cx="170" cy="252" r="12.0" class="f-soft"/><text x="170.0" y="298.0" class="ts" text-anchor="middle">0.0378</text><circle cx="275" cy="252" r="24.1" class="f-soft"/><text x="275.0" y="298.0" class="ts" text-anchor="middle">0.1512</text><circle cx="380" cy="252" r="12.0" class="f-soft"/><text x="380.0" y="298.0" class="ts" text-anchor="middle">0.0378</text><circle cx="485" cy="252" r="31.8" class="f-red"/><text x="485.0" y="298.0" class="ts" text-anchor="middle">0.2646　✗</text><circle cx="590" cy="252" r="12.0" class="f-soft"/><text x="590.0" y="298.0" class="ts" text-anchor="middle">0.0378</text><text x="10.0" y="349.0" class="t" text-anchor="start">第 3 輪後</text><circle cx="170" cy="344" r="22.5" class="f-red"/><text x="170.0" y="390.0" class="ts" text-anchor="middle">0.0926　✗</text><circle cx="275" cy="344" r="18.4" class="f-soft"/><text x="275.0" y="390.0" class="ts" text-anchor="middle">0.0617</text><circle cx="380" cy="344" r="9.2" class="f-soft"/><text x="380.0" y="390.0" class="ts" text-anchor="middle">0.0154</text><circle cx="485" cy="344" r="24.3" class="f-soft"/><text x="485.0" y="390.0" class="ts" text-anchor="middle">0.108</text><circle cx="590" cy="344" r="22.5" class="f-red"/><text x="590.0" y="390.0" class="ts" text-anchor="middle">0.0926　✗</text></svg></div>
+<div class="formula">G(x) = sign( 0.693·g<sub>1</sub> + 0.973·g<sub>2</sub> + 0.896·g<sub>3</sub> )</div>
+<div class="tablewrap"><table>
+<tr><th class="n">點</th><th class="n">加總</th><th class="n">G</th><th class="n">正解</th></tr>
+<tr><td class="n">#1</td><td class="n">0.693＋0.973−0.896 = 0.770</td><td class="n">+1</td><td class="n">+1 ✓</td></tr>
+<tr><td class="n">#2</td><td class="n">0.693−0.973−0.896 = −1.176</td><td class="n">−1</td><td class="n">−1 ✓</td></tr>
+<tr><td class="n">#3</td><td class="n">0.693＋0.973＋0.896 = 2.562</td><td class="n">+1</td><td class="n">+1 ✓</td></tr>
+<tr><td class="n">#4</td><td class="n">−0.693＋0.973−0.896 = −0.616</td><td class="n">−1</td><td class="n">−1 ✓</td></tr>
+<tr><td class="n">#5</td><td class="n">0.693＋0.973−0.896 = 0.770</td><td class="n">+1</td><td class="n">+1 ✓</td></tr>
+</table></div>
+
+<div class="box warn"><b>注意：官方解答有兩處寫錯，不要照抄</b>
+<ul>
+<li>最後的符號表中，第 4 筆寫成 sign(−0.6931 <b>−</b>0.9729 −0.8961) = <b>+1</b>。正確是 sign(−0.6931 <b>＋</b>0.9729 −0.8961) = <b>−1</b>。</li>
+<li>第 2 輪錯誤率的展開算式寫亂了（照它算會得到 0.25）。正確是只有第 4 筆錯：0.1 / 0.8 = 0.125。</li>
+</ul>
+另外：第 1 輪用「X&gt;1.5 → +1」、第 3 輪用「Y&gt;2 → −1」錯誤率一樣低（平手），寫任一個都合理。</div>
+
+<details><summary>練習：x = 1,2,3,4,5,6，標籤 ＋ ＋ − ＋ ＋ −，跑三輪</summary>
+<div class="tablewrap"><table>
+<tr><th class="n">輪</th><th>g</th><th class="n">分錯</th><th class="n">ε</th><th class="n">◆</th><th class="n">α</th><th>更新後權重 (x=1→6)</th></tr>
+<tr><td class="n">1</td><td>x ≤ 5.5 → +1</td><td class="n">x=3</td><td class="n">1/6</td><td class="n">2.236</td><td class="n">0.805</td><td>.0745 .0745 .3727 .0745 .0745 .0745</td></tr>
+<tr><td class="n">2</td><td>x ≤ 2.5 → +1</td><td class="n">x=4,5</td><td class="n">0.2</td><td class="n">2</td><td class="n">0.693</td><td>.0373 .0373 .1863 .1491 .1491 .0373</td></tr>
+<tr><td class="n">3</td><td>x &gt; 3.5 → +1</td><td class="n">x=1,2,6</td><td class="n">0.1875</td><td class="n">2.082</td><td class="n">0.733</td><td>.0776 .0776 .0895 .0716 .0716 .0776</td></tr>
+</table></div>
+<p>(每個 g「否則」就判另一類。) 最後加總為 0.765、0.765、−0.622、0.845、0.845、−0.765，六筆全對。</p></details>
+
+<details><summary>2024 考卷寫明「可用計算機或程式」：對答案用的小程式（純 Python）</summary>
+<p>改最上面的 <code>X</code>、<code>y</code> 就能用。今年能不能用程式請先確認。</p>
+<pre id="adacode">from math import sqrt, log
+X = [(2,1), (1,3), (4,7), (5,6), (3,3)]
+y = [1, -1, 1, -1, 1]
+n = len(y); u = [1/n]*n; F = [0]*n
+for t in range(3):
+    cand = []
+    for i in range(len(X[0])):
+        v = sorted({p[i] for p in X})
+        for a, b in zip(v, v[1:]):
+            th = (a+b)/2
+            for s in (1, -1):
+                g = [s if p[i] &gt; th else -s for p in X]
+                e = sum(u[k] for k in range(n) if g[k] != y[k]) / sum(u)
+                cand.append((round(e, 10), i, th, s, g))
+    e, i, th, s, g = min(cand, key=lambda c: c[0])
+    d = sqrt((1-e)/e); alpha = log(d)
+    u = [u[k]*d if g[k] != y[k] else u[k]/d for k in range(n)]
+    F = [F[k] + alpha*g[k] for k in range(n)]
+    print(f"第{t+1}輪 特徵{i} 門檻{th} 大於門檻判{s:+d} eps={e:.4f} alpha={alpha:.4f}")
+    print("   權重", [round(w, 4) for w in u])
+print("G =", [1 if f &gt; 0 else -1 for f in F])</pre>
+<p>平手時程式挑到的弱分類器可能和解答不同（本題第 1 輪就是），屬正常。</p></details>
+
+<h3 id="ada-concept">觀念題 <span class="badge b2">常考</span></h3>
+<div class="box memo"><b>背這段</b>
+<ul>
+<li><b>為什麼錯的 ×◆、對的 ÷◆？</b>讓上一個分類器在新權重下<b>像亂猜（錯誤率 50%）</b>，逼下一個學到不一樣的東西（diverse）。看上表第 1 輪後：#2 的 0.4 正好是總和 0.8 的一半。</li>
+<li><b>α 的意義：</b>ε = 0.5（亂猜）→ α = 0，沒有發言權；ε 越小 α 越大；ε = 0 → α 無限大。</li>
+<li><b>為何不平均投票：</b>各分類器準確度不同。</li>
+<li><b>和 Bagging 的差別：</b>Bagging 是重抽樣、各自獨立訓練、平均投票；AdaBoost 是依前一輪錯誤調整權重、加權投票。</li>
+<li><b>AdaBoost＋Stump：</b>能做出非線性邊界，而且快。同家族：Gradient Boosting、XGBoost、LightGBM、CatBoost。</li>
+<li><b>小考題：</b>4 筆資料第一輪錯 1 對 3，則下一輪「錯的權重：對的權重」= 3。</li>
+</ul></div>
+
+
+<h2 id="roles">學生、老師、班級的分工 <span class="badge b2">常考</span></h2>
+<div class="tablewrap"><table>
+<tr><th>課堂角色（認蘋果）</th><th>對應</th></tr>
+<tr><td>學生：提出一條簡單規則，例如「圓的是蘋果」</td><td>弱分類器 g<sub>t</sub></td></tr>
+<tr><td>老師：把答錯的例子標出來、放大</td><td>調整權重的演算法</td></tr>
+<tr><td>班級：把大家的規則合起來</td><td>強分類器 G</td></tr>
+</table></div>
+<p>AdaBoost 要解決兩件事：<b>每筆資料的權重怎麼調</b>、<b>多個弱分類器怎麼組合</b>。</p>
+<div class="box tip"><b>老師提示</b>想想感知器的「點、線、面」：單一條線做不到的事，很多條組合起來就能圍出複雜區域，這就是 Boosting 的概念。</div>
+
+<h2 id="why-stump">簡單的樹樁為何能解非線性問題？</h2>
+<div class="box memo"><b>背這段</b>每個樹樁只是一條水平或垂直線；加權相加後，邊界由很多段直線拼成階梯狀，可以圍出任意形狀。樹樁訓練很快（O(d·N log N)），所以<b>非線性又有效率</b>。</div>
+
+<h2 id="maxfeat">練習：最多用到幾個特徵？</h2>
+<p>每個樹樁只用 1 個特徵，所以 T 輪最多用到 <b>T 個</b>不同特徵（跑 1126 輪最多 1126 個，即使資料有幾千維）。</p>
+
+<h2 id="family">Boosting 家族 <span class="badge b1">了解</span></h2>
+<div class="tablewrap"><table>
+<tr><th>方法</th><th>重點</th></tr>
+<tr><td>AdaBoost</td><td>調整<b>資料權重</b>，加權投票</td></tr>
+<tr><td>Gradient Boosting / GBDT</td><td>每棵新樹去修正目前模型的誤差</td></tr>
+<tr><td>XGBoost</td><td>更有效率、加了正則化的 Gradient Boosting</td></tr>
+<tr><td>LightGBM</td><td>高效率且成效好的 GBDT</td></tr>
+<tr><td>CatBoost</td><td>擅長處理類別特徵</td></tr>
+</table></div>
+<p>共同點：都是「一個接一個，補前面的不足」。Kaggle 競賽很多冠軍用它們。</p>
+
+<h2 id="think">老師的思考題</h2>
+<details><summary>為何要讓上一輪分類器在新權重下像「隨機猜測」？</summary><p>這樣下一輪若想表現好，就不能用同樣的判斷方式，被迫關注錯題、學到不一樣的分類器。</p></details>
+<details><summary>為何不直接平均投票？錯誤率 1/2 的權重為何是 0？</summary><p>各分類器好壞不同，好的要多給發言權。錯誤率 1/2 等於擲硬幣，沒有資訊：α = ln√(0.5/0.5) = ln 1 = 0。</p></details>
+<details><summary>樹樁只是水平或垂直線，組合後為何能處理複雜非線性資料？</summary><p>多條切線加權組合出階梯狀的複雜邊界；每輪又專攻前面分錯的區域。</p></details>
+
+<div class="box memo"><b>看完了嗎？</b>回到 Claude 說「我看完第 17 章了」，就會照上面的清單出題考你。</div>
+</main>
+<script>
+function allQ(o){document.querySelectorAll('details').forEach(function(d){d.open=o})}
+window.addEventListener('beforeprint',function(){allQ(true)});
+</script>
+</body>
+</html>
