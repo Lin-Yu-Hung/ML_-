@@ -88,7 +88,41 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 16 章｜線性支持向量機 SVM <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 16 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html" class=cur>第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#pla">能比較 PLA 與最大邊界挑分類線的差異</a></li><li><a href="#svm-concept">能說明離資料越遠的超平面為何越能抗雜訊</a></li><li><a href="#dist">了解 Margin 是所有資料點到超平面的最短距離</a></li><li><a href="#dist">能說明距離公式為何把偏置項獨立出來</a></li><li><a href="#scale">了解透過權重縮放化為最小化 ½wᵀw</a></li><li><a href="#meaning">了解 Support Vector 在邊界上並決定超平面</a></li><li><a href="#svm-concept">能說明為何不用梯度下降而改用二次規劃</a></li><li><a href="#qp">能把資料寫成 QP 的 Q、p、A、c</a></li><li><a href="#svm-concept">了解 Hard-Margin 不允許任何點違反邊界</a></li><li><a href="#meaning">能說明大邊界如何減少二分法數量並提升泛化</a></li><li><a href="#funtime">能求兩點資料的最大邊界超平面（中垂線）</a></li></ol></div>
+<h1 id="top">第 16 章｜線性支持向量機 SVM <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 16 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html" class=cur>第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講：<b>要用一條線把兩類資料分開時，選哪一條最好。</b></p>
+<p>能分開的線有很多條。SVM 的答案是：<b>選離兩邊都最遠的那條</b>，像在兩個村子中間蓋最寬的馬路。</p>
+<h3>① 圖上看得到的東西</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>+1、−1</b></td><td>兩個類別的代號</td><td>A 村和 B 村的門牌</td></tr>
+<tr><td><b>超平面</b></td><td>用來分開兩類的界線。兩個特徵時就是一條直線</td><td>兩村中間的馬路中線</td></tr>
+<tr><td><b>w</b></td><td>決定線的方向</td><td>馬路朝哪個方向蓋</td></tr>
+<tr><td><b>b</b></td><td>決定線往哪邊平移</td><td>整條馬路往左或往右挪</td></tr>
+<tr><td><b>Margin</b></td><td>從線到最近資料點的距離</td><td>馬路中線到最近一戶的距離</td></tr>
+<tr><td><b>Support Vector</b></td><td>剛好貼在路邊的資料點，由它們決定線的位置</td><td>貼著路邊、決定路能蓋多寬的那幾戶</td></tr>
+<tr><td><b>PLA（感知器）</b></td><td>只要找到能分開的線就停</td><td>隨便蓋一條能通的路就收工</td></tr>
+</table></div>
+<h3>② 為什麼這樣比較好</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>雜訊</b></td><td>資料量測時的誤差</td><td>門牌位置量得有點偏</td></tr>
+<tr><td><b>泛化</b></td><td>新資料也能分對</td><td>新搬來的住戶也不會被分錯村</td></tr>
+<tr><td><b>Hard-Margin</b></td><td>不允許任何一點越界</td><td>路上一棟房子都不能有</td></tr>
+<tr><td><b>二分法數量（dichotomies）</b></td><td>同一批點，模型能做出幾種不同的分法</td><td>路越寬，能蓋的位置越少</td></tr>
+<tr><td><b>VC 維</b></td><td>衡量模型有多「會變花樣」。越高越容易過擬合</td><td>一個人找藉口的能力，太強就什麼都能硬拗</td></tr>
+</table></div>
+<h3>③ 怎麼算出來</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>限制條件</b></td><td>一定要遵守的規定：每個點都要在路邊或路外</td><td>蓋路不能壓到任何房子</td></tr>
+<tr><td><b>二次規劃（QP）</b></td><td>一種現成的解法：在遵守規定下，找出最小的值</td><td>在預算和法規內，找最划算的方案</td></tr>
+<tr><td><b>Q、p、A、c</b></td><td>把題目填進 QP 工具的四個欄位</td><td>報稅軟體的四個欄位，填對就會幫你算</td></tr>
+<tr><td><b>特徵轉換</b></td><td>把資料換個角度表示，讓原本彎的界線能用直線分開</td><td>桌上混在一起的豆子，往上拋依高度就能分開</td></tr>
+</table></div>
+<div class="box tip"><b>一句話串起來</b>最寬的路 → <b>margin 最大</b> → 等於讓 <b>½wᵀw 最小</b> → 因為有<b>限制條件</b>，所以交給 <b>QP</b> 算。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#pla">能比較 PLA 與最大邊界挑分類線的差異</a></li><li><a href="#svm-concept">能說明離資料越遠的超平面為何越能抗雜訊</a></li><li><a href="#dist">了解 Margin 是所有資料點到超平面的最短距離</a></li><li><a href="#dist">能說明距離公式為何把偏置項獨立出來</a></li><li><a href="#scale">了解透過權重縮放化為最小化 ½wᵀw</a></li><li><a href="#meaning">了解 Support Vector 在邊界上並決定超平面</a></li><li><a href="#svm-concept">能說明為何不用梯度下降而改用二次規劃</a></li><li><a href="#qp">能把資料寫成 QP 的 Q、p、A、c</a></li><li><a href="#svm-concept">了解 Hard-Margin 不允許任何點違反邊界</a></li><li><a href="#meaning">能說明大邊界如何減少二分法數量並提升泛化</a></li><li><a href="#funtime">能求兩點資料的最大邊界超平面（中垂線）</a></li></ol></div>
 <h2 id="svm">SVM 支援向量機 <span class="badge b3">必考</span><span class="badge yr">24・16分</span></h2>
 
 <div class="box analogy"><b>生活比喻：兩村之間蓋最寬的馬路</b>
@@ -106,6 +140,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </ul></div>
 
 <h3 id="qp">考題套路：寫出 Q、p、A、c（照抄模板就拿分）</h3>
+<div class="box analogy"><b>先看懂：其實就是填表格</b><b>目標</b>（路要最寬）填進 Q 和 p；<b>規定</b>（每個點都不能壓到路）填進 A 和 c。u 是要求的答案，也就是 b、w₁、w₂。<br>y<sub>n</sub>(wᵀx<sub>n</sub> + b) ≥ 1 的意思是：<b>這個點站在正確的那一側，而且沒有踩到馬路</b>。</div>
 <div class="formula">QP 標準型：min ½ uᵀQu + pᵀu　　限制 Au ≥ c　　其中 u = [ b, w<sub>1</sub>, w<sub>2</sub> ]ᵀ</div>
 <div class="box memo"><b>模板（二維資料）</b>
 <ul>
@@ -139,6 +174,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 
 
 <h2 id="pla">PLA vs SVM：挑線的方式不同 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：兩個蓋路的人</b>PLA 找到一條通的路就下班，就算緊貼著某戶人家的牆；SVM 會繼續比較，挑兩邊都留最多空間的。</div>
 <div class="tablewrap"><table>
 <tr><th></th><th>感知器 PLA</th><th>SVM</th></tr>
 <tr><td>挑哪條</td><td>找到<b>任何一條</b>全部分對的就停</td><td>在所有分對的線裡挑<b>最胖</b>的</td></tr>
@@ -146,12 +182,14 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </table></div>
 
 <h2 id="dist">距離公式：為什麼把 b 獨立出來？</h2>
+<div class="box analogy"><b>先看懂：法向量是什麼</b>就是<b>和線垂直的方向</b>，像從路中間直直走向路邊。w 管方向，b 只是把整條路平移，所以量距離時長度只算 w。</div>
 <div class="formula">點到超平面的距離 = |wᵀx + b| / ‖w‖</div>
 <div class="box memo"><b>背這段</b>w 是超平面的<b>法向量</b>（決定方向），b 只負責<b>平移</b>。算距離要除以法向量的長度，b 不屬於法向量，不能算進 ‖w‖，所以要分開寫。</div>
 <details><summary>Fun Time：x₁ + x₂ = 1，三點 (3,0)、(0,4)、(0,0) 的 margin？</summary>
 <p>距離分別是 2/√2、3/√2、1/√2。margin 是最小值 <b>1/√2</b>。</p></details>
 
 <h2 id="scale">權重縮放技巧（三步）<span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：為什麼可以縮放</b>同一條路，用公尺或公分描述，<b>路還是同一條</b>。所以可以挑一個最方便的單位，讓最近的點剛好等於 1，算式就變簡單。</div>
 <ol>
 <li>(w, b) 同乘一個正數，超平面不變（x₁−x₂−1=0 和 2x₁−2x₂−2=0 是同一條）。</li>
 <li>所以可以縮放到讓最近的點剛好 y<sub>n</sub>(wᵀx<sub>n</sub>+b) = 1。</li>
@@ -159,6 +197,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </ol>
 
 <h2 id="funtime">Fun Time：兩點的最大邊界超平面</h2>
+<div class="box analogy"><b>先看懂：只有兩戶人家時</b>要離兩戶一樣遠又最寬，馬路就蓋在<b>兩家連線的正中間，而且和連線垂直</b>，這就是中垂線。</div>
 <p>資料只有 (v, +1) 和 (−v, −1)：答案是兩點連線的<b>中垂線</b> v₁x₁ + v₂x₂ = 0。例如 v = (2,1) → 2x₁ + x₂ = 0。</p>
 
 <h2 id="meaning">兩個延伸意義</h2>

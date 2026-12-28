@@ -88,7 +88,41 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 14 章｜GAN、Auto-encoder <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2022、2023 各 26 分（GAN）；2024 生成模型 9 分、Auto-encoder 15 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html" class=cur>第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#solo">了解 GAN 生成器與判別器的對抗博弈</a></li><li><a href="#minimax">能說明 Minimax 目標函數，以及固定一方更新另一方的步驟</a></li><li><a href="#weak">知道單獨用生成器或判別器各有什麼弱點</a></li><li><a href="#collapse">了解模式崩塌（Mode Collapse）的原因</a></li><li><a href="#cgan-flow">能說明 Conditional GAN 結合文字或標籤生成圖像的流程</a></li><li><a href="#cycle">了解 CycleGAN 用循環一致性做風格轉換</a></li><li><a href="#sr">能比較單一影像超解析度與圖像轉換的輸出表現</a></li><li><a href="#ae">能說明 Auto-encoder 的架構、損失函數與原始用途</a></li><li><a href="#stable">知道擴散模型、FID、CLIP Score（細節在第 15 章）</a></li><li><a href="#think">能比較 GAN 與擴散模型（穩定度、模式崩塌、網路數量）</a></li></ol></div>
+<h1 id="top">第 14 章｜GAN、Auto-encoder <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2022、2023 各 26 分（GAN）；2024 生成模型 9 分、Auto-encoder 15 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html" class=cur>第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講兩件事：<b>GAN 怎麼生出新圖片</b>，以及 <b>Auto-encoder 怎麼把資料濃縮成重點</b>。</p>
+<p>「生成」和「分類」不同。分類是看一張圖回答「這是貓」；生成是要<b>憑空畫出</b>一張沒看過的貓。</p>
+<h3>① GAN 的角色</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>隨機向量 z</b></td><td>一串隨機抽的數字，當作生成的起點</td><td>抽到的創作靈感籤，每次不同，畫出來就不同</td></tr>
+<tr><td><b>生成器 G</b></td><td>把隨機向量變成圖片</td><td>偽鈔犯</td></tr>
+<tr><td><b>判別器 D</b></td><td>看一張圖，打 0～1 分，越高越像真的</td><td>警察</td></tr>
+<tr><td><b>Minimax</b></td><td>D 想把真假分清楚，G 想讓它分不清，目標相反</td><td>矛與盾，兩邊互相逼對方進步</td></tr>
+<tr><td><b>模式崩塌</b></td><td>G 只會生少數幾種圖</td><td>歌手只唱最紅的那一首，其他都不練</td></tr>
+</table></div>
+<h3>② GAN 的變化型</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>條件 c</b></td><td>額外告訴模型要畫什麼，例如文字或類別</td><td>點餐時說「我要牛肉麵」</td></tr>
+<tr><td><b>Conditional GAN</b></td><td>可以指定內容的 GAN</td><td>接受點餐的廚師；一般 GAN 是無菜單料理</td></tr>
+<tr><td><b>成對資料</b></td><td>同一個東西的前後兩個版本</td><td>同一個人化妝前、化妝後的照片</td></tr>
+<tr><td><b>CycleGAN</b></td><td>沒有成對資料也能轉換風格，要求轉過去還能轉回來</td><td>中文翻英文再翻回中文，意思要一樣</td></tr>
+<tr><td><b>超解析度</b></td><td>把模糊的小圖放大成清楚的大圖</td><td>把老照片修復變清晰</td></tr>
+</table></div>
+<h3>③ Auto-encoder</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>Encoder</b></td><td>把資料壓縮成很小的一組數字</td><td>把一本書整理成一頁筆記</td></tr>
+<tr><td><b>code（latent code）</b></td><td>壓縮後的那組數字</td><td>那一頁筆記</td></tr>
+<tr><td><b>Decoder</b></td><td>用 code 還原出原本的資料</td><td>看著筆記把書的內容講回來</td></tr>
+<tr><td><b>重建誤差</b></td><td>還原結果和原本差多少</td><td>講回來的內容漏了多少</td></tr>
+<tr><td><b>降維</b></td><td>用比較少的數字表示同樣的重點</td><td>搬家前打包，只留重要的</td></tr>
+<tr><td><b>不需要標籤</b></td><td>不用人告訴它答案，原資料自己就是答案</td><td>自己抄寫、自己對照原文</td></tr>
+</table></div>
+<div class="box tip"><b>一句話串起來</b>GAN 靠<b>兩個網路互相對抗</b>學會生圖；Auto-encoder 靠<b>壓縮再還原</b>學會抓重點。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#solo">了解 GAN 生成器與判別器的對抗博弈</a></li><li><a href="#minimax">能說明 Minimax 目標函數，以及固定一方更新另一方的步驟</a></li><li><a href="#weak">知道單獨用生成器或判別器各有什麼弱點</a></li><li><a href="#collapse">了解模式崩塌（Mode Collapse）的原因</a></li><li><a href="#cgan-flow">能說明 Conditional GAN 結合文字或標籤生成圖像的流程</a></li><li><a href="#cycle">了解 CycleGAN 用循環一致性做風格轉換</a></li><li><a href="#sr">能比較單一影像超解析度與圖像轉換的輸出表現</a></li><li><a href="#ae">能說明 Auto-encoder 的架構、損失函數與原始用途</a></li><li><a href="#stable">知道擴散模型、FID、CLIP Score（細節在第 15 章）</a></li><li><a href="#think">能比較 GAN 與擴散模型（穩定度、模式崩塌、網路數量）</a></li></ol></div>
 <h2 id="gan">GAN 生成對抗網路 <span class="badge b3">必考</span><span class="badge yr">22・26分</span><span class="badge yr">23・26分</span><span class="badge yr">24</span></h2>
 
 <div class="box analogy"><b>生活比喻：偽鈔犯 vs 警察</b>
@@ -146,9 +180,11 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 
 
 <h2 id="collapse">模式崩塌為什麼會發生？<span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：為什麼會偷懶</b>學生發現<b>寫某一種作文一定高分</b>，就每次都寫同一種。老師只看單篇好不好，沒要求題材要不同。</div>
 <div class="box memo"><b>背這段</b>生成器的目標只有「騙過目前的判別器」，<b>沒有任何一項要求它要多樣</b>。它找到幾種高分的圖就一直生成；判別器學會抓這幾種後，生成器又跳到另外幾種。</div>
 
 <h2 id="cgan-flow">Conditional GAN 的計算流程 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：警察多檢查一件事</b>一般 GAN 的 D 只看「像不像真的」。這裡還要看「<b>有沒有送對餐</b>」：點牛肉麵卻送來很好吃的炒飯，一樣要退回。</div>
 <ol>
 <li>準備配對資料（條件 c、真圖 x），c 可以是文字向量或類別標籤。</li>
 <li>固定 G、訓練 D：（c, 真圖）→ 1；（c, G(c,z)）→ 0；（錯的 c, 真圖）→ 0。</li>
@@ -157,6 +193,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </ol>
 
 <h2 id="sr">課堂練習：超解析度 vs 圖像轉換的輸出表現 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：PSNR 和 SSIM 是什麼</b>兩個都是拿結果和標準答案比，<b>越高越接近</b>。PSNR 逐點比顏色差多少，SSIM 比整體結構像不像。<br>但像臨摹比賽，<b>每筆都保守、畫得糊糊的反而扣分少</b>；大膽畫出細節看起來更真，卻可能因為位置沒對準而被扣分。</div>
 <p><b>單一影像超解析度</b>（低解析放大成高解析，投影片第 11 頁，數字是 PSNR / SSIM）：</p>
 <div class="tablewrap"><table>
 <tr><th>方法</th><th class="n">PSNR / SSIM</th><th>看起來</th></tr>
@@ -174,10 +211,12 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <div class="box memo"><b>一句話</b>逐像素的分數高，不代表看起來好；GAN 讓結果清晰逼真，close 讓結果不離題。</div>
 
 <h2 id="stable">文字生圖：Stable Diffusion 怎麼結合文字？</h2>
+<div class="box analogy"><b>先看懂：文字怎麼進到模型裡</b>模型只看得懂數字，所以先請<b>翻譯員（文字 Encoder）</b>把句子翻成一串數字，也就是向量，再交給畫圖的模型當作指示。U-Net 是一種常用來處理圖片的網路。</div>
 <p>文字先經過文字 Encoder 變成向量；每一步去噪時，把它和雜訊圖、步數 t 一起交給 Noise Predictor（U-Net）。（補充：Stable Diffusion 屬於 Latent Diffusion，先在壓縮過的空間去噪，再解碼成圖。）詳細的擴散流程、FID、CLIP 在 <a href="第15章_Diffusion.html#d-process">第 15 章</a>。</p>
 
 
 <h2 id="ae">Auto-encoder <span class="badge b3">必考</span><span class="badge yr">24・15分</span></h2>
+<div class="box analogy"><b>先看懂：和 GAN 是不同的東西</b>GAN 的重點是<b>創作</b>，Auto-encoder 的重點是<b>整理</b>。看到「壓縮、降維、沒有標籤」就想到它。</div>
 <p class="sub">內容最少、配分 15，投資報酬率最高。</p>
 <div class="box analogy"><b>生活比喻：讀書做重點筆記</b>
 把一整本書濃縮成一頁筆記（code），再只看筆記把內容講回來（重建）。講得越像原書，表示筆記抓到了精華。</div>

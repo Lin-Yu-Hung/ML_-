@@ -88,13 +88,48 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 19 章｜Decision Tree 決策樹 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html" class=cur>第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#views">了解決策樹以條件式聚合與路徑組合做預測</a></li><li><a href="#views">能從路徑視角與遞迴視角說明樹與子樹</a></li><li><a href="#tree-concept">了解分支數、分支標準、終止條件、葉節點假設</a></li><li><a href="#tree-concept">能說明 C&RT 二元分支與純化資料</a></li><li><a href="#why-gini">了解 Gini 同時考量所有類別比例</a></li><li><a href="#gini">能計算類別與數值特徵的總 Gini 並選出最佳切分</a></li><li><a href="#trace">能照條件追蹤決策樹的輸出路徑</a></li><li><a href="#reuse">知道數值特徵可在不同節點用不同門檻</a></li><li><a href="#tree-concept">了解完全生長樹的終止條件與過擬合原因</a></li><li><a href="#tree-concept">能說明限制葉節點數的剪枝與驗證調參</a></li><li><a href="#surrogate">了解類別子集分支與替代分支處理缺失值</a></li><li><a href="#tree-concept">能列舉決策樹的五大優勢</a></li></ol></div>
+<h1 id="top">第 19 章｜Decision Tree 決策樹 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html" class=cur>第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講：<b>用一連串是非題，一步步把資料分清楚。</b></p>
+<p>像玩「猜猜我是誰」：先問「是男生嗎？」，再問「有戴眼鏡嗎？」。<b>好的問題，問完之後剩下的人會很單純</b>。這章的計算，就是在找最好的問題。</p>
+<h3>① 樹的各部分</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>節點</b></td><td>問問題的地方</td><td>猜猜我是誰的每一個提問</td></tr>
+<tr><td><b>分支</b></td><td>依答案走向不同邊</td><td>回答「是」走左邊，「否」走右邊</td></tr>
+<tr><td><b>根節點</b></td><td>第一個問題</td><td>遊戲的第一問</td></tr>
+<tr><td><b>葉節點</b></td><td>不再問了，直接給答案</td><td>猜出是誰</td></tr>
+<tr><td><b>子樹</b></td><td>某個分支底下的整棵小樹</td><td>問完第一題後，剩下的那場小遊戲</td></tr>
+<tr><td><b>C&amp;RT</b></td><td>本章用的決策樹方法，每次都只分成兩邊</td><td>規定只能問是非題</td></tr>
+<tr><td><b>類別特徵／數值特徵</b></td><td>一種是分類（男、女），一種是數字（年齡）</td><td>選擇題的選項／尺上的刻度</td></tr>
+</table></div>
+<h3>② 怎麼挑問題</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>純</b></td><td>一群裡都是同一類</td><td>一籃全是蘋果</td></tr>
+<tr><td><b>Gini</b></td><td>一群裡混得多亂，0 是完全純，越小越好</td><td>從籃子裡隨機拿兩次（拿完放回），兩次拿到不同水果的機會</td></tr>
+<tr><td><b>加權 Gini</b></td><td>左右兩邊的 Gini，依人數比例合起來算</td><td>算全校平均時，人多的班占比較重</td></tr>
+<tr><td><b>門檻</b></td><td>數值特徵切在哪裡，常取相鄰兩個數的中間</td><td>及格線畫在哪</td></tr>
+</table></div>
+<h3>③ 避免問題</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>完全生長樹</b></td><td>一直問到每群都純才停</td><td>問到「全班誰左腳鞋帶是紅的」，細到只適用一個人</td></tr>
+<tr><td><b>過擬合</b></td><td>把訓練資料的巧合也背起來</td><td>把某一次的巧合當成規律</td></tr>
+<tr><td><b>剪枝</b></td><td>剪掉幫助不大的問題</td><td>修剪盆栽的雜枝</td></tr>
+<tr><td><b>替代分支（surrogate）</b></td><td>資料缺一項時，改問另一個很像的問題</td><td>不知道體重，就改問身高</td></tr>
+<tr><td><b>E<sub>in</sub></b></td><td>在訓練資料上的錯誤率</td><td>練習題的錯誤率</td></tr>
+</table></div>
+<div class="box tip"><b>一句話串起來</b>試所有問題 → 算<b>加權 Gini</b> → 選<b>最小</b>的 → 兩邊各自重複 → 太細就<b>剪枝</b>。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#views">了解決策樹以條件式聚合與路徑組合做預測</a></li><li><a href="#views">能從路徑視角與遞迴視角說明樹與子樹</a></li><li><a href="#tree-concept">了解分支數、分支標準、終止條件、葉節點假設</a></li><li><a href="#tree-concept">能說明 C&RT 二元分支與純化資料</a></li><li><a href="#why-gini">了解 Gini 同時考量所有類別比例</a></li><li><a href="#gini">能計算類別與數值特徵的總 Gini 並選出最佳切分</a></li><li><a href="#trace">能照條件追蹤決策樹的輸出路徑</a></li><li><a href="#reuse">知道數值特徵可在不同節點用不同門檻</a></li><li><a href="#tree-concept">了解完全生長樹的終止條件與過擬合原因</a></li><li><a href="#tree-concept">能說明限制葉節點數的剪枝與驗證調參</a></li><li><a href="#surrogate">了解類別子集分支與替代分支處理缺失值</a></li><li><a href="#tree-concept">能列舉決策樹的五大優勢</a></li></ol></div>
 <h2 id="tree">決策樹 C&amp;RT <span class="badge b3">必考</span><span class="badge yr">24・15分</span></h2>
 
 <div class="box analogy"><b>生活比喻：醫生問診</b>
 一次問一個是非題（年齡超過 60 嗎？血壓低嗎？），把病人分成兩群，一直問到同一群人都該開同一種藥。好問題＝問完之後兩邊都很「單純」。</div>
 
 <h3 id="gini">手算只要會這兩條</h3>
+<div class="box analogy"><b>先看懂：先算一個最小的例子</b>一籃有 3 顆蘋果、1 顆橘子。蘋果占 3/4，橘子占 1/4。<br>Gini = 1 − (3/4)² − (1/4)² = 1 − 9/16 − 1/16 = <b>6/16 = 0.375</b>。<br>用快速算法：2×3×1 ÷ 4² = 6/16，一樣。如果 4 顆都是蘋果，Gini 就是 0。<br>p<sub>k</sub> 就是<b>第 k 類占幾成</b>。</div>
 <div class="formula">Gini = 1 − Σ p<sub>k</sub>²　（0 表示完全純，越小越好）</div>
 <div class="formula">兩類的快速算法：一群裡有 a 個 A、b 個 B → Gini = 2ab / (a+b)²<br>切法的分數 = 左邊人數比例 × 左 Gini ＋ 右邊人數比例 × 右 Gini</div>
 
@@ -147,6 +182,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <p><b>結果</b>：溫度 &gt; 29 → 否；否則溫度 &gt; 21 → 是；否則 → 否。</p></details>
 
 <h3 id="tree-concept">觀念題 <span class="badge b2">常考</span></h3>
+<div class="box analogy"><b>先看懂：Impurity 是什麼</b>就是「<b>不純的程度</b>」，也就是籃子裡混得多亂。Gini 是其中一種量法，錯誤率是另一種。</div>
 <div class="box memo"><b>背這段</b>
 <ul>
 <li><b>決策樹要決定四件事：</b>分幾支、分支條件、何時停止、葉子放什麼（base hypothesis）。</li>
@@ -161,6 +197,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 
 
 <h2 id="views">看樹的兩種方式</h2>
+<div class="box analogy"><b>先看懂：看地圖的兩種方式</b>路徑視角像<b>導航</b>：從起點到終點，左轉右轉一路走完。遞迴視角像<b>俄羅斯娃娃</b>：打開一個，裡面是比較小但長得一樣的娃娃。</div>
 <div class="box memo"><b>背這段</b>
 <b>路徑視角：</b>每條從根到葉的路徑是一串「如果…而且…」條件；一筆資料只會走到其中一條，輸出那片葉子的值。<br>
 <b>遞迴視角：</b>一棵樹 ＝ 根節點的分支條件 ＋ 各分支底下的<b>子樹</b>。</div>
@@ -179,9 +216,11 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <details><summary>不想睡、沒打 LoL、有約會 → 結果？</summary><p>不來。路徑：想睡=否 → LoL=否 → 約會=是。只有三個都「否」才會來。</p></details>
 
 <h2 id="reuse">同一個數值特徵可以重複使用 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：同一個問題可以再問細一點</b>先問「超過 60 歲嗎？」，在 60 歲以下的人裡再問「超過 30 歲嗎？」。一樣是問年齡，只是切的位置不同。</div>
 <p>不同節點可以用<b>同一個特徵、不同門檻</b>。投影片的例子：一個分支問「運動 &lt; 20 分鐘？」，它下面再問「&lt; 10 分鐘？」，另一個分支問「&gt; 30 分鐘？」。因為每個節點面對的資料子集不同，最佳門檻就不同。葉節點的類別也可以重複出現。</p>
 
 <h2 id="why-gini">Gini 比錯誤率好在哪？（例子）</h2>
+<div class="box analogy"><b>先看懂：錯誤率看得太粗</b>像只看<b>全班有幾人不及格</b>，看不出兩班的差別；Gini 連「其中一班是不是全部都懂」也看得出來。</div>
 <p>原本 4 個 A、4 個 B，有兩種切法：</p>
 <div class="tablewrap"><table>
 <tr><th>切法</th><th class="n">左 (A,B)</th><th class="n">右 (A,B)</th><th class="n">錯誤率</th><th class="n">Gini</th></tr>
@@ -191,6 +230,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <p>錯誤率分不出高下；Gini 看得出乙有一邊<b>完全純</b>，比較好。</p>
 
 <h2 id="surrogate">替代分支怎麼運作？</h2>
+<div class="box analogy"><b>先看懂：找一個最像的替代品</b>食譜要奶油但家裡沒有，就改用<b>效果最接近的</b>植物油。模型會在訓練時就先記好替代品是什麼。</div>
 <p>訓練時除了最佳分支，另外記下「分出來結果最像它」的條件。預測時那個特徵缺了，就改問替代條件。例：主要問「體重 ≤ 50？」缺體重 → 改問「身高 ≤ 155？」。</p>
 
 <h2 id="think">老師的思考題</h2>

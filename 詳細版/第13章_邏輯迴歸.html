@@ -88,7 +88,33 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 13 章｜Logistic Regression <span class="badge b2">常考</span></h1><p class="sub">考古紀錄：三年考古沒直接考</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html" class=cur>第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#hardsoft">了解軟性二元分類輸出機率的意義，和硬性分類的差別</a></li><li><a href="#calc">了解 Sigmoid 把分數映射到 0～1，並能從權重算出機率</a></li><li><a href="#prob">能區分機率與概似在固定條件上的差異</a></li><li><a href="#mle">了解最大概似估計找最佳權重的原理</a></li><li><a href="#ce">能說明取對數把連乘轉為相加的作用</a></li><li><a href="#avg">了解交叉熵對「很有把握卻猜錯」的懲罰，能算單筆與平均</a></li><li><a href="#gd">能計算給定權重下的分數、機率與梯度更新</a></li><li><a href="#gd">知道損失函數是凸函數且沒有閉式解</a></li><li><a href="#gd">能說明學習率對更新步伐的影響</a></li><li><a href="#reg13">了解正則化與提早停止防過擬合的作用</a></li></ol></div>
+<h1 id="top">第 13 章｜Logistic Regression <span class="badge b2">常考</span></h1><p class="sub">考古紀錄：三年考古沒直接考</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html" class=cur>第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講：<b>怎麼讓模型回答「有多大把握」，而不只是「是或不是」。</b></p>
+<p>像氣象預報。只說「會下雨」不夠用，說「降雨機率 70%」你才能決定要不要帶傘。</p>
+<h3>① 從資料到機率</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>特徵 x</b></td><td>用來判斷的資料</td><td>看病時的年齡、血壓、有沒有抽菸</td></tr>
+<tr><td><b>權重 w</b></td><td>每個特徵有多重要</td><td>評分表上每一項的配分</td></tr>
+<tr><td><b>分數 s</b></td><td>每個特徵乘上權重後加起來，可以是任何數字</td><td>評分表的總分</td></tr>
+<tr><td><b>Sigmoid</b></td><td>把任何分數壓到 0～1 之間，變成機率</td><td>把總分換算成「錄取機率」</td></tr>
+<tr><td><b>門檻</b></td><td>機率多高才判定為「是」</td><td>降雨機率幾 % 以上你才帶傘</td></tr>
+</table></div>
+<h3>② 怎麼找出好的權重</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>機率</b></td><td>規則已知，問某個結果多容易發生</td><td>已知是公正硬幣，問丟出三正一反的機會</td></tr>
+<tr><td><b>概似</b></td><td>結果已知，問哪種規則最能解釋它</td><td>已經丟出三正一反，回頭猜這枚硬幣有多偏</td></tr>
+<tr><td><b>最大概似</b></td><td>挑出最能解釋已發生結果的那組權重</td><td>偵探看現場證據，選最說得通的推理</td></tr>
+<tr><td><b>取 log</b></td><td>把很多數字相乘變成相加，避免乘到太小</td><td>把一長串連乘改成記帳，一筆一筆加</td></tr>
+<tr><td><b>交叉熵</b></td><td>這裡用的 loss。給正確答案的機率越低，罰越重</td><td>拍胸脯保證卻講錯，比說「我不確定」更丟臉</td></tr>
+<tr><td><b>凸函數</b></td><td>形狀像一個碗，只有一個最低處</td><td>在碗裡放彈珠，從哪放都會往碗底滾</td></tr>
+<tr><td><b>沒有閉式解</b></td><td>不能套公式一次算出答案，要慢慢逼近</td><td>調洗澡水溫，只能邊試邊轉</td></tr>
+</table></div>
+<div class="box tip"><b>一句話串起來</b>特徵 × 權重 → <b>分數</b> → Sigmoid → <b>機率</b> → 和實際結果比，算<b>交叉熵</b> → 用梯度下降調權重。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#hardsoft">了解軟性二元分類輸出機率的意義，和硬性分類的差別</a></li><li><a href="#calc">了解 Sigmoid 把分數映射到 0～1，並能從權重算出機率</a></li><li><a href="#prob">能區分機率與概似在固定條件上的差異</a></li><li><a href="#mle">了解最大概似估計找最佳權重的原理</a></li><li><a href="#ce">能說明取對數把連乘轉為相加的作用</a></li><li><a href="#avg">了解交叉熵對「很有把握卻猜錯」的懲罰，能算單筆與平均</a></li><li><a href="#gd">能計算給定權重下的分數、機率與梯度更新</a></li><li><a href="#gd">知道損失函數是凸函數且沒有閉式解</a></li><li><a href="#gd">能說明學習率對更新步伐的影響</a></li><li><a href="#reg13">了解正則化與提早停止防過擬合的作用</a></li></ol></div>
 <h2 id="lr">Logistic Regression <span class="badge b2">常考</span></h2>
 <p class="sub">三年考古沒直接考，但在範圍內，而且 cross-entropy 是老師標的重點。</p>
 <div class="box analogy"><b>生活比喻：降雨機率</b>不只說「會下雨／不會下雨」，而是說「降雨機率 70%」。醫療診斷、詐欺偵測也一樣：需要知道<b>有多大把握</b>，門檻可依風險自己調。</div>
@@ -116,6 +142,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 
 
 <h2 id="hardsoft">硬性分類 vs 軟性分類 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：兩種醫生</b>硬性分類的醫生只說「有病／沒病」；軟性分類的醫生說「有病的機率 70%」。後者讓你能自己決定要不要再檢查。PLA 是一種只會回答是或不是的簡單分類方法。</div>
 <div class="tablewrap"><table>
 <tr><th></th><th>硬性分類（如 PLA）</th><th>軟性分類（Logistic Regression）</th></tr>
 <tr><td>輸出</td><td>只回答 +1 或 −1</td><td>機率 P(+1|x)，介於 0～1</td></tr>
@@ -123,12 +150,14 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </table></div>
 
 <h2 id="calc">從權重算到機率（課堂練習型）</h2>
+<div class="box analogy"><b>先看懂：就像算評分表</b>先把每項分數加起來，再用 Sigmoid 換算成機率。總分 0 剛好是 50%，正的超過一半，負的不到一半。</div>
 <p>兩步：先算分數 s = wᵀx，再代 Sigmoid。</p>
 <details><summary>練習：w₀ = −3、w₁ = 0.05（年齡）、w₂ = 1（抽菸=1）。60 歲抽菸者的機率？</summary>
 <p>s = −3 + 0.05×60 + 1×1 = 1 → p = 1/(1+e<sup>−1</sup>) ≈ 0.731。</p>
 <p>40 歲抽菸者：s = 0 → p = 0.5。60 歲不抽菸：s = 0 → p = 0.5。</p></details>
 
 <h2 id="avg">單筆與平均交叉熵、比較兩個模型</h2>
+<div class="box analogy"><b>先看懂：比兩個算命師誰比較準</b>看他們<b>對真正發生的結果給了多高的機率</b>。實際沒買（y=0）時，要看他給「不買」多少機率，所以用 1 − p。</div>
 <div class="tablewrap"><table>
 <tr><th>顧客（實際 y）</th><th class="n">甲 (1)</th><th class="n">乙 (0)</th><th class="n">丙 (1)</th><th class="n">概似（連乘）</th><th class="n">平均 loss</th></tr>
 <tr><td>A 模型預測 p</td><td class="n">0.8</td><td class="n">0.3</td><td class="n">0.9</td><td class="n" rowspan="2">0.8×0.7×0.9 = 0.504</td><td class="n" rowspan="2">0.228</td></tr>
@@ -139,9 +168,11 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <p>實際是 0 時要用 <b>1 − p</b>。A 的概似較大、平均 loss 較小，兩種說法是同一件事。</p>
 
 <h2 id="mle">為什麼「最大概似」能找到最好的權重？</h2>
+<div class="box analogy"><b>先看懂：偵探的想法</b>案子已經發生，偵探比較幾種推理，選<b>最能解釋所有證據</b>的那個。證據就是資料，推理就是權重。</div>
 <div class="box memo"><b>背這段</b>概似代表「這組權重讓<b>已經發生的資料</b>出現的可能性」。概似越大，表示模型越能解釋觀察到的結果。各筆資料視為獨立，所以可以相乘；取 log 後變相加。</div>
 
 <h2 id="gradnote">梯度公式與第二個練習</h2>
+<div class="box analogy"><b>先看懂：(p − y)·x 在說什麼</b>p − y 就是<b>猜的減掉實際的</b>，也就是差多少。差越多修越多，像射箭偏左越多，下一箭就往右調越多。</div>
 <div class="formula">∂loss/∂w = (p − y)·x　　（y 是 0 或 1）</div>
 <div class="box warn"><b>投影片小提醒</b>第 54 頁寫成 p(−y×x)。那一題剛好 p = 0.5，所以數字一樣；一般情況請用 (p − y)·x。</div>
 <details><summary>練習：同上一步，但實際是「未購買」y = 0</summary>

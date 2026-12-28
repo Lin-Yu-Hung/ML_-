@@ -88,7 +88,32 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 17 章｜Adaptive Boosting <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算三輪）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html" class=cur>第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#roles">了解 Boosting 把弱分類器組成強分類器的動機</a></li><li><a href="#roles">能說明學生、老師、班級的角色分工</a></li><li><a href="#ada-steps">能完整手算 AdaBoost 三輪</a></li><li><a href="#ada-concept">能說明重新加權如何學到多樣化分類器、為何像隨機猜</a></li><li><a href="#ada-concept">能說明為何不能均等投票、表現越好權重越大</a></li><li><a href="#ada-concept">知道一錯三對的新權重比例、ε=1/2 的投票權重</a></li><li><a href="#stump">了解決策樹樁只用單一特徵做水平或垂直切分</a></li><li><a href="#why-stump">能說明 AdaBoost-Stump 兼顧非線性與高效率的原因</a></li><li><a href="#maxfeat">知道最多會用到幾個特徵</a></li><li><a href="#family">了解 XGBoost、LightGBM 等都源自 Boosting</a></li><li><a href="#ada-concept">能比較 Bagging 與 AdaBoost</a></li></ol></div>
+<h1 id="top">第 17 章｜Adaptive Boosting <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2024 考 15 分（手算三輪）</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html" class=cur>第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講：<b>怎麼把很多個很弱的方法，合成一個很強的方法。</b></p>
+<p>就是「三個臭皮匠，勝過一個諸葛亮」。關鍵在於：<b>後面的人要專門補前面的人做錯的地方</b>，不是大家都做一樣的事。</p>
+<h3>① 角色</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>弱分類器 g</b></td><td>很簡單，只比亂猜好一點</td><td>只會一招的臭皮匠</td></tr>
+<tr><td><b>強分類器 G</b></td><td>把弱分類器合起來的結果</td><td>臭皮匠們開會後的結論</td></tr>
+<tr><td><b>決策樹樁（stump）</b></td><td>最簡單的弱分類器：只看一個特徵，切一刀</td><td>只問「身高超過 170 嗎？」就下結論</td></tr>
+<tr><td><b>門檻</b></td><td>切那一刀的位置</td><td>170 這個數字</td></tr>
+<tr><td><b>Boosting</b></td><td>一個接一個訓練，後面補前面的錯</td><td>錯題本：越後面越專攻不會的題目</td></tr>
+<tr><td><b>Bagging</b></td><td>各自獨立訓練，最後平均投票</td><td>大家分開寫考卷，最後多數決</td></tr>
+</table></div>
+<h3>② 手算會用到的符號</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>資料權重 u</b></td><td>這筆資料有多重要。分錯的會變大</td><td>錯題本上畫的星號數</td></tr>
+<tr><td><b>錯誤率 ε</b></td><td>分錯的資料權重，占全部權重的比例</td><td>錯題占總分的幾成</td></tr>
+<tr><td><b>◆（縮放倍數）</b></td><td>錯的權重乘它，對的除以它</td><td>調整星號的倍率</td></tr>
+<tr><td><b>投票權重 α</b></td><td>這個分類器說話有多大聲。越準越大聲</td><td>開會時，常講對的人意見比較被重視</td></tr>
+<tr><td><b>sign</b></td><td>只看結果是正還是負，正的就是 +1，負的就是 −1</td><td>加總後看贊成多還是反對多</td></tr>
+</table></div>
+<div class="box tip"><b>一句話串起來</b>切一刀 → 看錯哪些 → <b>錯的加重</b> → 下一個專攻錯的 → 重複 → <b>越準的票越重</b>，一起投票。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#roles">了解 Boosting 把弱分類器組成強分類器的動機</a></li><li><a href="#roles">能說明學生、老師、班級的角色分工</a></li><li><a href="#ada-steps">能完整手算 AdaBoost 三輪</a></li><li><a href="#ada-concept">能說明重新加權如何學到多樣化分類器、為何像隨機猜</a></li><li><a href="#ada-concept">能說明為何不能均等投票、表現越好權重越大</a></li><li><a href="#ada-concept">知道一錯三對的新權重比例、ε=1/2 的投票權重</a></li><li><a href="#stump">了解決策樹樁只用單一特徵做水平或垂直切分</a></li><li><a href="#why-stump">能說明 AdaBoost-Stump 兼顧非線性與高效率的原因</a></li><li><a href="#maxfeat">知道最多會用到幾個特徵</a></li><li><a href="#family">了解 XGBoost、LightGBM 等都源自 Boosting</a></li><li><a href="#ada-concept">能比較 Bagging 與 AdaBoost</a></li></ol></div>
 <h2 id="ada">AdaBoost <span class="badge b3">必考</span><span class="badge yr">24・15分</span></h2>
 
 <div class="box analogy"><b>生活比喻：三個臭皮匠＋錯題本</b>
@@ -175,6 +200,7 @@ print("G =", [1 if f &gt; 0 else -1 for f in F])</pre>
 <p>平手時程式挑到的弱分類器可能和解答不同（本題第 1 輪就是），屬正常。</p></details>
 
 <h3 id="ada-concept">觀念題 <span class="badge b2">常考</span></h3>
+<div class="box analogy"><b>先看懂：◆ 為什麼要這樣設計</b>調整之後，錯題和對題的總重量會<b>剛好各半</b>。這時上一個人只能得 50 分，等於亂猜，所以下一個人<b>不能抄他的答案</b>，一定要學新的招。</div>
 <div class="box memo"><b>背這段</b>
 <ul>
 <li><b>為什麼錯的 ×◆、對的 ÷◆？</b>讓上一個分類器在新權重下<b>像亂猜（錯誤率 50%）</b>，逼下一個學到不一樣的東西（diverse）。看上表第 1 輪後：#2 的 0.4 正好是總和 0.8 的一半。</li>
@@ -187,6 +213,7 @@ print("G =", [1 if f &gt; 0 else -1 for f in F])</pre>
 
 
 <h2 id="roles">學生、老師、班級的分工 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：想成老師教小朋友認蘋果</b>有人說「圓的是蘋果」，老師就把<b>圓的但不是蘋果</b>的例子放大給大家看，下一個人就會想到「還要是紅的」。</div>
 <div class="tablewrap"><table>
 <tr><th>課堂角色（認蘋果）</th><th>對應</th></tr>
 <tr><td>學生：提出一條簡單規則，例如「圓的是蘋果」</td><td>弱分類器 g<sub>t</sub></td></tr>
@@ -197,12 +224,14 @@ print("G =", [1 if f &gt; 0 else -1 for f in F])</pre>
 <div class="box tip"><b>老師提示</b>想想感知器的「點、線、面」：單一條線做不到的事，很多條組合起來就能圍出複雜區域，這就是 Boosting 的概念。</div>
 
 <h2 id="why-stump">簡單的樹樁為何能解非線性問題？</h2>
+<div class="box analogy"><b>先看懂：一刀切不出來，很多刀就可以</b>像<b>用樂高方塊拼出弧形</b>。每一塊都是直的，但小塊夠多，看起來就是彎的。</div>
 <div class="box memo"><b>背這段</b>每個樹樁只是一條水平或垂直線；加權相加後，邊界由很多段直線拼成階梯狀，可以圍出任意形狀。樹樁訓練很快（O(d·N log N)），所以<b>非線性又有效率</b>。</div>
 
 <h2 id="maxfeat">練習：最多用到幾個特徵？</h2>
 <p>每個樹樁只用 1 個特徵，所以 T 輪最多用到 <b>T 個</b>不同特徵（跑 1126 輪最多 1126 個，即使資料有幾千維）。</p>
 
 <h2 id="family">Boosting 家族 <span class="badge b1">了解</span></h2>
+<div class="box analogy"><b>先看懂：這些名字是什麼</b>都是 Boosting 的「改良品牌」，像同一道菜的不同餐廳。考試只要知道它們<b>同一家族</b>，都是後面補前面的不足。GBDT 的意思是用決策樹做的 Gradient Boosting。</div>
 <div class="tablewrap"><table>
 <tr><th>方法</th><th>重點</th></tr>
 <tr><td>AdaBoost</td><td>調整<b>資料權重</b>，加權投票</td></tr>

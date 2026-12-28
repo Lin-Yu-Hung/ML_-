@@ -88,7 +88,34 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 18 章｜Generative AI（翠玉白菜） <span class="badge b1">了解</span></h1><p class="sub">考古紀錄：三年考古沒出現</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html" class=cur>第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#museum">能舉例說明傳統展覽「看得見卻看不懂」的問題</a></li><li><a href="#jade">能說明工匠如何利用玉石色澤與裂紋刻出白菜</a></li><li><a href="#jade">能比較玉匠順紋雕刻與 AI 生成影像的異同</a></li><li><a href="#three">能分辨館藏原件、數位紀錄與 AI 生成創作</a></li><li><a href="#truth">能分辨導覽內容是有史料根據還是想像，並說明 AI 修掉裂紋會失去什麼</a></li><li><a href="#guide">能針對同一件文物為不同觀眾寫導覽</a></li><li><a href="#curate">能根據觀眾提問提出一項策展調整並說明理由</a></li><li><a href="#thinking">能用翠玉白菜說明類比思維與系統思維的差別</a></li><li><a href="#token">能舉例說明大語言模型如何預測下一個詞元</a></li><li><a href="#vit">能比較 ViT 與 Video Transformer 可取得的線索</a></li><li><a href="#vit">能用物體轉動說明世界模型如何預測下一刻</a></li></ol></div>
+<h1 id="top">第 18 章｜Generative AI（翠玉白菜） <span class="badge b1">了解</span></h1><p class="sub">考古紀錄：三年考古沒出現</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html">第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html" class=cur>第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講：<b>用翠玉白菜的雕刻，來理解生成式 AI 在做什麼。</b></p>
+<p>玉匠不是硬雕出一棵白菜，而是看到綠的做葉子、白的做菜梗。生成式 AI 也是順著資料的特徵產生作品。這章觀念多、計算少，重點是<b>會舉例</b>。</p>
+<h3>① AI 相關名詞</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>生成式 AI</b></td><td>能產生新文字、圖片、影片的 AI</td><td>會創作的人；分類的 AI 則是評審</td></tr>
+<tr><td><b>Prompt（提示詞）</b></td><td>你給 AI 的指示</td><td>跟設計師說你想要什麼</td></tr>
+<tr><td><b>LLM（大語言模型）</b></td><td>讀過大量文字，靠預測下一個詞來寫句子</td><td>很會玩文字接龍的人</td></tr>
+<tr><td><b>Token（詞元）</b></td><td>文字切成的小塊，可能是一個字或一個詞</td><td>接龍時每次接的那一張牌</td></tr>
+<tr><td><b>ViT</b></td><td>看單張圖片的模型</td><td>看一張照片的人</td></tr>
+<tr><td><b>Video Transformer</b></td><td>看連續畫面的模型</td><td>看一段影片的人</td></tr>
+<tr><td><b>世界模型</b></td><td>AI 心中對「世界怎麼運作」的模擬，能預測接下來會怎樣</td><td>看到杯子滑到桌邊，你知道它快掉了</td></tr>
+<tr><td><b>湧現能力</b></td><td>模型大到一定程度，突然會做以前不會的事</td><td>單字學到夠多，某天突然看得懂整篇文章</td></tr>
+</table></div>
+<h3>② 博物館與思考方式</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>數位典藏</b></td><td>把原件掃描、拍照存下來的紀錄</td><td>身分證影本：忠實但不是本人</td></tr>
+<tr><td><b>史料</b></td><td>可以拿來證明歷史的依據</td><td>案件裡的證物</td></tr>
+<tr><td><b>策展</b></td><td>安排展覽怎麼呈現、怎麼解說</td><td>設計一場導覽的導演</td></tr>
+<tr><td><b>類比思維</b></td><td>找出兩個不同東西的相似處</td><td>說「心臟像幫浦」</td></tr>
+<tr><td><b>系統思維</b></td><td>看一件事會怎樣影響整體</td><td>蓋捷運不只是交通，也會影響房價和商圈</td></tr>
+</table></div>
+<div class="box tip"><b>一句話串起來</b>玉匠順著<b>玉的紋理</b>，AI 順著<b>資料的特徵</b>，兩邊都要靠<b>人的想法</b>引導。AI 的作品是再創作，不是史料。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#museum">能舉例說明傳統展覽「看得見卻看不懂」的問題</a></li><li><a href="#jade">能說明工匠如何利用玉石色澤與裂紋刻出白菜</a></li><li><a href="#jade">能比較玉匠順紋雕刻與 AI 生成影像的異同</a></li><li><a href="#three">能分辨館藏原件、數位紀錄與 AI 生成創作</a></li><li><a href="#truth">能分辨導覽內容是有史料根據還是想像，並說明 AI 修掉裂紋會失去什麼</a></li><li><a href="#guide">能針對同一件文物為不同觀眾寫導覽</a></li><li><a href="#curate">能根據觀眾提問提出一項策展調整並說明理由</a></li><li><a href="#thinking">能用翠玉白菜說明類比思維與系統思維的差別</a></li><li><a href="#token">能舉例說明大語言模型如何預測下一個詞元</a></li><li><a href="#vit">能比較 ViT 與 Video Transformer 可取得的線索</a></li><li><a href="#vit">能用物體轉動說明世界模型如何預測下一刻</a></li></ol></div>
 <h2 id="museum">起點：博物館遇到的三個問題</h2>
 <ol>
 <li><b>文物看得到卻看不懂：</b>只停在視覺感受，背後的歷史和工藝傳不出去。</li>
@@ -110,6 +137,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <b>不同：</b>工匠用雕刻手法控制實體玉石；AI 依資料分布生成影像，人用 prompt 表達意圖和方向。</div>
 
 <h2 id="three">原件、數位紀錄、AI 生成怎麼分？<span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：用照片來想</b><b>本人</b>是原件，<b>證件照</b>是數位紀錄，<b>用 AI 畫的你</b>是再創作。能證明身分的不會是第三種。</div>
 <div class="tablewrap"><table>
 <tr><th>類型</th><th>是什麼</th><th>能當史料嗎</th></tr>
 <tr><td>館藏原件</td><td>故宮收藏的清代玉雕</td><td>是</td></tr>
@@ -140,6 +168,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </ul>
 
 <h2 id="token">LLM：預測下一個詞元（Token）<span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：就是文字接龍</b>「今天天氣很＿」，你會接「好」，因為常聽到。LLM 也是挑<b>很可能</b>接的詞。但<b>順口不等於正確</b>，所以要查核。</div>
 <p>LLM 的訓練核心就是「預測下一個 Token」。練習：「翠玉白菜的葉子是…」</p>
 <div class="tablewrap"><table>
 <tr><th>接法</th><th>對照原件</th></tr>
@@ -154,6 +183,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </ul>
 
 <h2 id="vit">ViT、Video Transformer、世界模型 <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：照片和影片差在哪</b>看到一張人半蹲的<b>照片</b>，你不知道他是要坐下還是站起來；看<b>影片</b>就知道了。多出來的線索就是「時間」。</div>
 <div class="tablewrap"><table>
 <tr><th></th><th>看什麼</th><th>拿得到的線索</th></tr>
 <tr><td>LLM</td><td>文字</td><td>概念之間的關聯</td></tr>
@@ -163,6 +193,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <div class="box memo"><b>轉動的例子</b>單張照片只知道玉石現在的樣子，判斷不出往哪個方向轉。連續畫面看得到位置怎麼變 → 知道轉動方向和速度 → 能<b>預測下一刻的狀態</b>，這就是世界模型。</div>
 
 <h2 id="thinking">類比思維、系統思維、六種能力</h2>
+<div class="box analogy"><b>先看懂：兩種思維一句話分辨</b>問「<b>像什麼？</b>」是類比思維；問「<b>會影響什麼？</b>」是系統思維。</div>
 <div class="tablewrap"><table>
 <tr><th>思維</th><th>意思</th><th>翠玉白菜例子</th></tr>
 <tr><td>類比思維</td><td>找不同領域的相似結構</td><td>玉匠順紋理 ↔ AI 順資料分布</td></tr>

@@ -88,7 +88,51 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker></defs></svg>
 <main>
-<h1 id="top">第 15 章｜Diffusion 擴散模型 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2023 考 14 分；2024 生成模型 9 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html" class=cur>第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button><div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#d-principle">了解擴散模型把高斯雜訊映射到真實影像分布</a></li><li><a href="#d-process">了解前向過程逐步加雜訊</a></li><li><a href="#schedule">能說明線性排程控制各步雜訊比例的作用</a></li><li><a href="#d-process">了解反向過程疊代去噪的流程，以及為何分多步比一步生成好</a></li><li><a href="#schedule">能說明步數 t 作為條件輸入模型的意義</a></li><li><a href="#t2i">了解文字指令如何輸入去噪模型做 Text-to-Image</a></li><li><a href="#ddpm">能說明 DDPM 訓練階段預測雜訊的目標，和取樣階段的不同</a></li><li><a href="#d-vs">了解只需訓練單一去噪網路（U-Net）的優勢</a></li><li><a href="#why-both">能說明 FID 衡量特徵分布距離</a></li><li><a href="#why-both">了解 CLIP Score 評估圖文語意相關性</a></li><li><a href="#demo">知道塗鴉生圖、Outpainting、Inpainting、風格生成各在做什麼</a></li></ol></div>
+<h1 id="top">第 15 章｜Diffusion 擴散模型 <span class="badge b3">必考</span></h1><p class="sub">考古紀錄：2023 考 14 分；2024 生成模型 9 分</p><nav><a href="00_總覽.html">總覽</a><a href="第12章_深度學習優化.html">第12章</a><a href="第13章_邏輯迴歸.html">第13章</a><a href="第14章_GAN與Autoencoder.html">第14章</a><a href="第15章_Diffusion.html" class=cur>第15章</a><a href="第16章_SVM.html">第16章</a><a href="第17章_AdaBoost.html">第17章</a><a href="第18章_生成式AI.html">第18章</a><a href="第19章_決策樹.html">第19章</a><a href="附錄_考古範圍外.html">附錄</a></nav><button class="btn" type="button" onclick="allQ(true)">展開全部答案</button><button class="btn" type="button" onclick="allQ(false)">全部收合</button>
+<h2 id="intro">先看懂這一章（從零開始）</h2>
+<p>這一章在講：<b>模型怎麼從一片雜訊，一步步變出一張圖。</b></p>
+<p>直接教模型畫圖很難，因為沒有標準答案。所以換個方法：<b>把好的圖弄髒，請模型猜我弄髒了哪裡。</b>髒是我們自己弄的，標準答案當然知道。練熟之後，給它一片純雜訊，它也能清出一張新的圖。</p>
+<h3>① 基本名詞</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>雜訊</b></td><td>電腦隨機抽的數字，加到圖片上會變成雪花</td><td>舊電視沒訊號時的雪花畫面</td></tr>
+<tr><td><b>高斯（常態）分布</b></td><td>抽雜訊的規則：多數接近 0，很大或很小的少見</td><td>全班身高：多數在平均附近，特別高矮的少</td></tr>
+<tr><td><b>前向 Forward</b></td><td>把乾淨的圖一步步加雜訊，不用學</td><td>在沙畫上撒沙，誰都會</td></tr>
+<tr><td><b>反向 Reverse</b></td><td>從雜訊一步步去掉雜訊，得到圖，要靠模型</td><td>把沙撥掉，露出畫來，需要練習</td></tr>
+<tr><td><b>步數 t</b></td><td>現在雜訊有多重。t 越大越髒</td><td>洗衣機要知道衣服多髒，才知道怎麼洗</td></tr>
+<tr><td><b>Noise Predictor</b></td><td>要訓練的模型：看髒圖，猜出加了哪些雜訊</td><td>練習辨認「哪些是沙」的徒弟</td></tr>
+<tr><td><b>U-Net</b></td><td>Noise Predictor 常用的網路架構</td><td>徒弟用的那套工具</td></tr>
+<tr><td><b>DDPM</b></td><td>這套「加雜訊、學去雜訊」方法的一個代表作</td><td>一本經典食譜的名字</td></tr>
+</table></div>
+<h3>② 用文字控制</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>Encoder</b></td><td>把文字變成模型看得懂的數字</td><td>翻譯員</td></tr>
+<tr><td><b>向量</b></td><td>一串數字，用來代表文字的意思</td><td>用一組座標標出「貓」在地圖上的位置</td></tr>
+<tr><td><b>條件 condition</b></td><td>給模型的額外指示</td><td>跟畫家說「請畫一隻戴帽子的貓」</td></tr>
+<tr><td><b>Text-to-Image</b></td><td>打一句話就生出圖</td><td>照客人描述作畫</td></tr>
+</table></div>
+<h3>③ 評分：畫得好不好</h3>
+<div class="tablewrap"><table>
+<tr><th style="min-width:7em">名詞</th><th>白話是什麼</th><th>生活比喻</th></tr>
+<tr><td><b>FID</b></td><td>生成的一批圖和真實的一批圖，整體差多少。是差距，<b>越小越好</b>。不看文字</td><td>比較仿製品和真品整批看起來差多少</td></tr>
+<tr><td><b>CLIP</b></td><td>看過大量「圖＋文字說明」的模型，能判斷圖文合不合</td><td>看圖配對題做了幾億題的人</td></tr>
+<tr><td><b>CLIP Score</b></td><td>圖和你打的文字有多符合，<b>越大越好</b>。不保證逼真</td><td>檢查外送有沒有送對餐</td></tr>
+</table></div>
+<h3>最容易搞混的五個問題</h3>
+<details open><summary>加雜訊是為了讓模型看懂圖片嗎？</summary><p>主要目的是<b>出題</b>。雜訊是自己加的，所以有標準答案，模型猜完可以對答案。看懂「正常的圖長怎樣」是練習中順便學會的。</p></details>
+<details open><summary>前向和反向各在什麼時候發生？</summary>
+<div class="tablewrap"><table><tr><th></th><th>訓練時（練習）</th><th>生成時（上場）</th></tr>
+<tr><td>前向：加雜訊</td><td>有，用來出題</td><td>沒有</td></tr>
+<tr><td>模型猜雜訊</td><td>每題猜一次，對答案後修正</td><td>每一步都猜，猜完就減掉</td></tr>
+<tr><td>完整的反向：一路去到變成圖</td><td>通常沒有</td><td>有</td></tr></table></div>
+<p>口訣：<b>前向用來出題，反向用來作畫。</b></p></details>
+<details open><summary>生成時的雜訊從哪來？</summary><p>電腦<b>用亂數現場抽的</b>，和訓練資料無關。每次抽到的不同，所以同一句話每次生出的圖也不同。</p></details>
+<details open><summary>模型能不能作弊，直接把雜訊拿掉？</summary><p>不行，因為它看不到哪些是雜訊。原圖 5 加雜訊 2 變成 7，它只看得到 7。要猜出 2，就得知道這裡原本該長什麼樣子。</p></details>
+<details open><summary>是像拼圖一樣，把訓練過的圖拼起來嗎？</summary><p>不是。它更像<b>霧慢慢散開</b>：整張圖同時變清楚，先有輪廓，再有細節。畫出來的是新的圖。</p></details>
+<div class="box tip"><b>一句話串起來</b>訓練：弄髒 → 猜雜訊 → 對答案。生成：純雜訊 → 猜雜訊、減掉 → 重複很多次 → 新圖。最後用 <b>FID</b> 看像不像真的，用 <b>CLIP Score</b> 看有沒有照文字畫。</div>
+<p class="sub">名詞不用背，先有印象就好。後面看到不懂的詞，再回來這裡查。</p>
+<div class="box tip"><b>本章要學會（學習指引＋老師的單元檢核清單）</b>點任一項可跳到說明。<ol><li><a href="#d-principle">了解擴散模型把高斯雜訊映射到真實影像分布</a></li><li><a href="#d-process">了解前向過程逐步加雜訊</a></li><li><a href="#schedule">能說明線性排程控制各步雜訊比例的作用</a></li><li><a href="#d-process">了解反向過程疊代去噪的流程，以及為何分多步比一步生成好</a></li><li><a href="#schedule">能說明步數 t 作為條件輸入模型的意義</a></li><li><a href="#t2i">了解文字指令如何輸入去噪模型做 Text-to-Image</a></li><li><a href="#ddpm">能說明 DDPM 訓練階段預測雜訊的目標，和取樣階段的不同</a></li><li><a href="#d-vs">了解只需訓練單一去噪網路（U-Net）的優勢</a></li><li><a href="#why-both">能說明 FID 衡量特徵分布距離</a></li><li><a href="#why-both">了解 CLIP Score 評估圖文語意相關性</a></li><li><a href="#demo">知道塗鴉生圖、Outpainting、Inpainting、風格生成各在做什麼</a></li></ol></div>
 <h2 id="diff">Diffusion 擴散模型 <span class="badge b3">必考</span><span class="badge yr">23・14分</span><span class="badge yr">24</span></h2>
 
 <div class="box analogy"><b>生活比喻：沙畫</b>
@@ -116,6 +160,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <p>解答強調的得分點：<b>GAN 要兩個模型，Diffusion 只要一個。</b></p></details>
 
 <h3 id="d-principle">2024 考法：生成模型的原理 <span class="badge yr">24・9分</span></h3>
+<div class="box analogy"><b>先看懂：「高斯分布 → 資料分布」是什麼意思</b>「分布」就是<b>哪些圖常見、哪些不會出現</b>。真實照片裡有貓有狗，不會有亂碼。模型學的是：<b>把隨機抽的雜訊，變成一張看起來會真實存在的圖</b>。像把一塊隨便的黏土，捏成合理的動物。</div>
 <div class="box memo"><b>背這段</b>
 <b>為什麼生成模型都在學「高斯分布 → 資料分布」的轉換？</b>若把每一種可能的輸出當成一個類別，output space 太大，很多類別根本沒有訓練資料。改學分布之間的轉換，就能掌握資料的分布，生成沒看過的樣本。<br>
 <b>GAN 怎麼做到：</b>G 把隨機雜訊轉成資料，D 分辨真假；對抗訓練讓 G 的輸出分布越來越接近真實分布。<br>
@@ -131,17 +176,19 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </table></div>
 
 <h3 id="d-metrics">簡單公式與指標（有背有加分，背不起來可放棄）</h3>
+<div class="box analogy"><b>先看懂：公式裡的符號</b>x<sub>0</sub> 是乾淨的圖，x<sub>t</sub> 是第 t 步的髒圖，ε 是加進去的雜訊。第一條公式就是<b>調飲料</b>：原圖放幾成、雜訊放幾成。t 越大，原圖越少、雜訊越多。<br>ε<sub>θ</sub> 是模型猜的雜訊，‖ε − ε<sub>θ</sub>‖² 就是<b>猜的和真的差多少</b>。</div>
 <div class="formula">x<sub>t</sub> = √ᾱ<sub>t</sub> · x<sub>0</sub> ＋ √(1 − ᾱ<sub>t</sub>) · ε　（從原圖一步算出第 t 步雜訊圖）</div>
 <ul>
 <li>α<sub>t</sub> = 1 − β<sub>t</sub>，ᾱ<sub>t</sub> = α<sub>1</sub>α<sub>2</sub>…α<sub>t</sub>；β 由 0.0001 線性增加到 0.02。</li>
 <li>訓練目標：讓 ‖ε − ε<sub>θ</sub>(x<sub>t</sub>, t)‖² 越小越好（真正加的雜訊 vs 模型猜的雜訊）。所有步數共用同一個模型。</li>
-<li><b>FID：越小越好</b>（生成圖和真圖的特徵分布距離）。<b>CLIP Score：越大越好</b>（圖和文字描述有多符合）。</li>
+<li><b>FID：越小越好</b>（生成圖和真圖的特徵分布距離）。<b>CLIP Score：越大越好</b>（圖和文字描述有多符合）。完整說明看<a href="#why-both">這裡</a>。</li>
 <li>應用：inpainting（補圖）、outpainting（往外擴圖）、文字生圖／影片。</li>
 <li>那條很長的取樣公式可以放棄。</li>
 </ul>
 
 
 <h2 id="schedule">線性排程與步數 t <span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：排程就是「每一步撒多少沙」</b>β 是<b>每一步撒沙的份量</b>，「線性」就是份量穩定地一點一點變多。先輕後重，像健身慢慢加重量。</div>
 <p>每一步加多少雜訊由 β<sub>t</sub> 控制，從 0.0001 <b>線性增加</b>到 0.02：一開始加一點點，後面加得多。</p>
 <div class="tablewrap"><table>
 <tr><th class="n">步數</th><th>影像狀態</th></tr>
@@ -152,6 +199,7 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 <div class="box memo"><b>為何要把 t 輸入模型</b>所有步驟共用<b>同一個</b>網路；t 告訴它「現在雜訊有多重」，才知道該減掉多少。</div>
 
 <h2 id="ddpm">DDPM：訓練 vs 取樣（生成）<span class="badge b2">常考</span></h2>
+<div class="box analogy"><b>先看懂：練習和上場</b>訓練像<b>一球一球練投籃</b>，每球投完就修正姿勢；取樣（生成）像<b>正式比賽</b>，要從頭打到尾。用的是同一個能力，但流程不同。</div>
 <div class="tablewrap"><table>
 <tr><th>訓練（學猜雜訊）</th><th>取樣（生成圖）</th></tr>
 <tr><td>1. 拿一張乾淨圖 x<sub>0</sub><br>2. <b>隨機抽</b>步數 t 和雜訊 ε<br>3. 一步合成雜訊圖 x<sub>t</sub><br>4. 模型猜 ε，最小化 ‖ε − ε<sub>θ</sub>(x<sub>t</sub>, t)‖²</td>
@@ -159,13 +207,28 @@ nav a.cur{font-weight:800;border-bottom:2px solid var(--blue)}
 </table></div>
 
 <h2 id="t2i">文字指令和步數怎麼一起引導？</h2>
+<div class="box analogy"><b>先看懂：畫家每一筆都要看三樣東西</b><b>畫到哪裡了</b>（目前的雜訊圖）、<b>還剩多少要清</b>（步數 t）、<b>客人要什麼</b>（文字向量）。</div>
 <p>每一步的輸入＝（目前的雜訊圖、步數 t、文字向量）。文字決定<b>往哪種圖走</b>，t 決定<b>目前要去掉多少雜訊</b>。</p>
 
 <h2 id="why-both">為什麼 FID 和 CLIP 兩個都要？</h2>
-<div class="box memo"><b>背這段</b><b>FID</b> 只看生成圖的分布像不像真圖，不管有沒有照文字做。<b>CLIP Score</b> 只看圖和文字合不合，不保證畫質逼真。</div>
-<p>例：你要貓，它給很逼真的狗 → FID 好、CLIP 差。給一隻歪歪的塗鴉貓 → CLIP 不錯、FID 差。</p>
+<div class="box analogy"><b>生活比喻：叫外送</b>
+你點了一碗牛肉麵。要滿意，得符合兩件事：<b>東西看起來正常、像真的餐點</b>（FID），而且<b>有送對餐</b>（CLIP Score）。很好吃的炒飯不行，看不出是什麼的牛肉麵也不行。</div>
+<h3>FID：像不像真的圖</h3>
+<ul><li>拿<b>一批</b>生成的圖和<b>一批</b>真實的圖，比較整體特徵差多少。</li><li>它是「差距」，所以<b>越小越好</b>。</li><li>看不到的地方：它<b>不管你打了什麼文字</b>。</li></ul>
+<h3>CLIP Score：有沒有照文字畫</h3>
+<ul><li>CLIP 是看過大量「圖＋文字說明」的模型。它把圖和文字都變成向量，再看兩個向量有多接近。</li><li>它是「符合程度」，所以<b>越大越好</b>。</li><li>看不到的地方：它<b>不保證圖逼真</b>。</li></ul>
+<h3>放在一起看</h3>
+<p>假設你要「一隻貓」，而模型生出的一批圖都是：</p>
+<div class="tablewrap"><table>
+<tr><th>生出的圖</th><th>FID（像真的嗎）</th><th>CLIP Score（符合文字嗎）</th></tr>
+<tr><td>很逼真的狗</td><td>不錯</td><td>差，不是貓</td></tr>
+<tr><td>歪歪的塗鴉貓</td><td>差，不像照片</td><td>不錯，是貓</td></tr>
+<tr class="hl"><td>很逼真的貓</td><td>好</td><td>好</td></tr>
+</table></div>
+<div class="box memo"><b>背這段</b><b>FID</b> 衡量生成圖和真實圖的特徵分布距離，越小越逼真，但不管有沒有照文字做。<b>CLIP Score</b> 衡量圖和文字合不合，越大越好，但不保證逼真。所以兩個要一起看。</div>
 
 <h2 id="demo">應用 Demo</h2>
+<div class="box analogy"><b>先看懂：先認識這幾個英文</b>out 是外面，Outpainting 就是<b>往畫框外面繼續畫</b>；in 是裡面，Inpainting 就是<b>修補畫面裡的某一塊</b>。提示詞（prompt）就是你打給模型的那句話。</div>
 <div class="tablewrap"><table>
 <tr><th>應用</th><th>做什麼</th></tr>
 <tr><td>塗鴉生圖</td><td>隨手畫＋提示詞 → 寫實作品</td></tr>
