@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>機器學習期末 A4 小抄（手抄範本・白話版）</title>
+<style>
+@page{size:A4;margin:7mm}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d9d9;color:#111;font:11.3pt/1.36 "Microsoft JhengHei","Noto Sans TC",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.how{max-width:196mm;margin:10px auto;background:#fff8d6;padding:8px 12px;font-size:11pt;line-height:1.6}
+.side{width:196mm;background:#fff;margin:10px auto;padding:0;column-count:2;column-gap:5mm}
+@media screen{.side{padding:5mm}}
+@media screen and (max-width:760px){.side{width:auto;column-count:1;margin:10px 6px;font-size:12pt}.how{margin:6px}}
+@media print{body{background:#fff}.how{display:none}.side{margin:0;width:auto}.side+.side{break-before:page}}
+h1{column-span:all;font-size:12.5pt;margin:0 0 2px;border-bottom:1.5pt solid #111}
+h2{font-size:12.2pt;margin:5px 0 1px;border-bottom:1pt solid #111;break-after:avoid}
+h3{font-size:11.3pt;margin:3px 0 0;break-after:avoid}
+p{margin:0}
+p.s{padding-left:1em}
+b{font-weight:700}
+i{font-style:normal;color:#b00}
+i.t{color:#0050a0}
+</style>
+</head>
+<body>
+<div class="how">
+<b>怎麼抄：</b>星號只是幫你排順序，<b>不用抄</b>。<i>★</i>＝考古考過，<i class="t">☆</i>＝老師的學習反思題。時間不夠就先抄有星號的。<br>
+下面兩個白框就是 A4 的正面和反面。比喻用（　）包起來，看得懂了可以省略不抄。
+</div>
+
+<div class="side">
+<h1>正面</h1>
+
+<h2>GAN（一個造假、一個抓假，互相逼對方進步）</h2>
+<p><i>★</i><b>生成器 G</b>：給它一串隨機數字，它畫出一張圖。目標是騙過 D。</p>
+<p><i>★</i><b>判別器 D</b>：看一張圖打 0～1 分，越像真的分越高。</p>
+<p><i>★</i><b>怎麼訓練</b>（兩邊輪流）：</p>
+<p class="s">① G 先不動，教 D：真圖給高分、假圖給低分</p>
+<p class="s">② D 先不動，教 G：改到假圖能拿高分</p>
+<p class="s">重複到 D 分不出真假</p>
+<p><i>★</i><b>Minimax</b> 就是拔河：D 想把真假分得越開越好，G 想讓 D 分不出來。</p>
+<p><i>★</i><i class="t">☆</i><b>只用 G 行不行</b>：很難。要先替每張圖配一串數字；而且它一點一點畫、看不到整張，容易畫怪。</p>
+<p><i>★</i><i class="t">☆</i><b>只用 D 行不行</b>：很難。要把所有可能的圖都打分找最高的，算不完；還要很多好的假圖來教它。</p>
+<p class="s">所以合作：G 畫得快，D 看整張給意見。</p>
+<p><i>★</i><b>G、D 黏成一個大網路一起練</b>：它只改後面 D 那段就拿高分，前面 G 畫的還是爛圖。</p>
+<p><i class="t">☆</i><b>模式崩塌</b>：G 發現某幾種圖騙得過，就一直畫那幾種（沒人要求它多樣）。</p>
+<h3>GAN 的變化款</h3>
+<p><b>Conditional GAN</b>：可以指定要畫什麼（例：藍眼睛）。D 檢查兩件事：像不像真的、有沒有照指定。</p>
+<p><b>CycleGAN</b>：沒有配對照片也能換風格（馬變斑馬）。D 看像不像斑馬；再變回馬要跟原圖一樣，確定沒亂畫。</p>
+<p><b>照片轉照片</b>：只要求「接近答案」，它會取平均而模糊；再加 GAN 才清楚，兩個一起用最好。</p>
+<p><b>SRGAN</b>：模糊小圖變清楚大圖。看起來銳利，但逐點比分數不一定最高。</p>
+
+<h2>Auto-encoder（打包再拆開）</h2>
+<p><i>★</i><b>架構</b>：Encoder 把圖壓成一小串重點數字，Decoder 再用這串數字把圖畫回來。</p>
+<p><i>★</i><b>怎麼扣分（loss）</b>：畫回來的圖和原圖一格一格比，差越多扣越多。不用人標答案。</p>
+<p><i>★</i><b>原本用途</b>：抓重點、把資料變小。Decoder 拆下來可以當生成器。</p>
+
+<h2>擴散模型（學會去雜訊，就能生圖）</h2>
+<p><i>★</i><b>Forward 弄髒</b>：照固定規則一步步撒雜訊，最後整張像電視雪花。</p>
+<p><i>★</i><b>Reverse 擦乾淨</b>：模型看髒圖和「現在第幾步」，猜出雜訊，擦掉一點，一直重複。</p>
+<p><b>怎麼訓練</b>：雜訊是自己撒的，所以有標準答案，比對「猜的」和「真的撒的」。</p>
+<p><i>★</i><b>生新圖</b>：隨便抽一張雪花圖，一步步擦乾淨。</p>
+<p><i class="t">☆</i><b>為什麼分很多步</b>：一次畫出整張太難，每次擦一點比較好學。雜訊是前面撒少、後面撒多。</p>
+<p><i>★</i><b>和 GAN 一樣</b>：都是學「把隨機亂數變成像真的資料」。</p>
+<p><i>★</i><b>為什麼要這樣學</b>：可能的圖太多，大部分沒看過，要學整體規律才畫得出新的。</p>
+<p><i>★</i><i class="t">☆</i><b>比 GAN 好訓練</b>：只練 1 個網路、不用兩邊打架、大工作拆成小步。</p>
+<p><i>★</i><i class="t">☆</i><b>喊一句話就畫圖的機器</b>：語音或文字先變成一串數字當指示，和雪花圖、第幾步一起給模型，一步步擦出圖。</p>
+<p><i class="t">☆</i><b>打分數</b>：FID＝生的圖整體像不像真圖，越小越好。CLIP＝圖有沒有對到文字，越大越好。</p>
+
+<h2>SVM（分兩類，中間的馬路要最寬）</h2>
+<p><i class="t">☆</i><b>為什麼要最寬</b>：新資料有點偏也不會分錯，不容易死背。（PLA 是分得開就好）</p>
+<p><i class="t">☆</i><b>支持向量</b>：剛好貼在馬路邊的幾個點。線由它們決定，其他點拿掉也不變。</p>
+<p><i class="t">☆</i><b>大邊界的好處</b>：限制嚴，能用的分法變少，比較不會死背；所以能放心把資料彎一彎（特徵轉換）去分曲線。</p>
+<p><b>怎麼找</b>：w 管線的方向、b 管線的位置。每個點要分對又站在路外，而且 w 越小路越寬。有條件限制，所以用 QP 解題器。Hard-margin＝一個點都不准踩進路。</p>
+<p><i>★</i><b>QP 題要交 4 樣</b>（Q、p、A、c）</p>
+<p class="s">Q：三列寫 000／010／001</p>
+<p class="s">p：三個 0</p>
+<p class="s">A：每個點一列。寫下 1、x、y，整列乘上它的答案（+1 或 −1）</p>
+<p class="s">c：全部是 1（幾個點寫幾個）</p>
+<p class="s">例：點 (2,2) 答案 −1 → 那列是 −1、−2、−2</p>
+</div>
+
+<div class="side">
+<h1>背面</h1>
+
+<h2>AdaBoost（很多只會一招的人，湊成厲害的班級）</h2>
+<p>學生＝弱分類器，老師＝演算法，班級＝最後的強分類器。</p>
+<p><i class="t">☆</i><b>為什麼加重錯題</b>：讓上一招在新的重量下像亂猜（一半錯），下一招才會學到不一樣的東西。</p>
+<p><i class="t">☆</i><b>為什麼不平均投票</b>：有人準有人不準。錯一半等於丟銅板，票數 0。</p>
+<p><i class="t">☆</i><b>樹樁 stump</b>：只看一個特徵切一刀。很多刀疊起來能圍出彎曲邊界，又快。</p>
+<p><b>比 Bagging</b>：Bagging 各練各的再平均；Boosting 一個接一個補前面的錯。</p>
+<p><i>★</i><b>算的步驟</b>：</p>
+<p class="s">① 每筆一樣重（5 筆就各 0.2）</p>
+<p class="s">② 挑一刀，讓錯掉的重量最少</p>
+<p class="s">③ 錯誤率＝錯的重量÷總重量</p>
+<p class="s">④ 倍數＝（對的比例÷錯的比例）開根號。例：錯 0.2 → 0.8÷0.2＝4 → 倍數 2</p>
+<p class="s">⑤ 錯的重量×倍數，對的÷倍數</p>
+<p class="s">⑥ 這一刀的票數：倍數用計算機按 ln（2 → 0.69）</p>
+<p class="s">⑦ 做完幾輪，照票數投票決定 +1 或 −1</p>
+
+<h2>決策樹（像猜謎，一路問到底）</h2>
+<p>樹只走一條路（每條路是一串「而且」）；AdaBoost 是大家一起投票。</p>
+<p>要決定：分幾支、怎麼分、何時停、葉子放什麼。C&amp;RT 每次切兩邊，葉子放多數那類。</p>
+<p><i>★</i><b>Gini 有多混</b>：1 減掉（每類比例平方加起來），越小越乾淨。例：3 個是、1 個否 → 1−(9/16＋1/16)＝0.375</p>
+<p><i>★</i><b>挑切法</b>：兩邊的 Gini 按人數比例加起來，選最小的；兩邊再繼續切。切到全同一類或分不動就停。</p>
+<p><i class="t">☆</i><b>怎麼切特徵</b>：文字類試各種分組；數字類先排序，切在兩數中間。切完資料變了，同個特徵能再用。</p>
+<p><i class="t">☆</i><b>剪枝</b>：長太細會連雜訊都背（練習滿分、考試爛）。葉子越多扣越多分，用驗證資料決定扣多重。</p>
+<p><i class="t">☆</i><b>缺值用替代分支</b>：訓練時先記好一個分法很像的特徵，缺值就改問它。</p>
+<p><b>優點</b>：理由看得懂、能分多類、吃文字、能處理缺值、快。</p>
+
+<h2>深度學習</h2>
+<p><i>★</i><b>誰做什麼</b>：DNN 吃表格數字（房價、保費風險）；CNN 吃圖（蘭花分類、影像分割）；RNN／LSTM／Transformer 吃有先後的資料（天氣、發電量）；GAN／擴散負責生成。</p>
+<p><i>★</i><b>激活函數</b>：讓網路能學彎的；沒有它疊再多層都只是直線。</p>
+<p class="s">Sigmoid：0～1 可當機率，數字太大太小就幾乎學不動</p>
+<p class="s">tanh：−1～1 中心是 0，一樣會學不動</p>
+<p class="s"><i class="t">☆</i>ReLU：負的變 0，快又常用；一直是負的神經元就死了</p>
+<p class="s">Leaky ReLU：負的留一點點所以不死，但較不穩</p>
+<p><b>練習考試都爛</b>＝欠擬合→模型加大。<b>練習好考試爛</b>＝過擬合→加資料、Dropout（訓練時隨機叫人休息）、L2（權重太大扣分）、提早停。</p>
+<p><i class="t">☆</i><b>優化器</b>：Momentum 像下坡有慣性；Adagrad 步伐只會變小，後面走不動；RMSProp 會忘掉舊的所以走得動；Adam＝慣性＋RMSProp。</p>
+<p><i class="t">☆</i><b>遷移學習</b>：資料少就借別人練好的模型。微調步伐要小，才不會弄壞原本學會的。</p>
+<p><b>其他</b>：初始權重不能全 0。驗證可分一次或分 K 份輪流。超參數是人先設的（如學習率）。資料擴增：翻轉、旋轉、裁切。</p>
+
+<h2>邏輯迴歸（給機率，不只說是或不是）</h2>
+<p><i class="t">☆</i><b>好處</b>：門檻可以自己調（看病寧可抓嚴）、能按風險排名。</p>
+<p><b>做法</b>：先算分數，再用 Sigmoid 壓成 0～1；0 分就是 50%。</p>
+<p><i class="t">☆</i><b>機率和概似</b>：機率是知道硬幣、猜結果；概似是知道結果、猜硬幣。挑最能解釋手上資料的權重。</p>
+<p><i class="t">☆</i><b>交叉熵扣分</b>：越有把握又猜錯扣越兇，修正就越大。一小步一小步往扣分少的方向改（梯度下降）。</p>
+
+<h2>生成式 AI（翠玉白菜）</h2>
+<p><i class="t">☆</i><b>玉匠像 AI</b>：玉匠順顏色紋路雕（綠做葉、白做梗），AI 順資料特徵生圖。人負責出主意、挑選、查證。AI 生的不能當史料。</p>
+<p><i class="t">☆</i><b>智慧導覽</b>：小朋友聽故事、學者聽工藝、外國客聽寓意；比展櫃好在能追問。</p>
+<p><i class="t">☆</i><b>世界模型</b>：LLM 從文字學概念關係，ViT 看圖裡的位置，Video Transformer 看影片的變化；合起來能猜下一刻。</p>
+
+<h2>看到什麼 → 用什麼</h2>
+<p>瑕疵照片→CNN。資料少→遷移學習。要機率→邏輯迴歸。沒標籤要壓縮→Auto-encoder。生逼真的圖→GAN。指定內容→Conditional GAN。沒配對換風格→CycleGAN。模糊變清楚→SRGAN。雪花變圖→擴散。馬路最寬→SVM。專補錯題→AdaBoost。要講得出理由→決策樹。</p>
+<p><b>簡答寫法</b>：它是什麼→怎麼做→為什麼／差在哪→舉例</p>
+</div>
+</body>
+</html>
